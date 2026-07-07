@@ -29,6 +29,7 @@ Use it:
 ```bash
 npm install
 npm run build
+npm run doctor
 claude
 /mcp
 ```
@@ -61,6 +62,7 @@ Use it:
 ```bash
 npm install
 npm run build
+npm run doctor
 codex
 /mcp
 ```
@@ -91,3 +93,13 @@ AgentPort appends:
 ```
 
 to the configured command arguments.
+
+## Readiness Check
+
+Run this before opening an agent client:
+
+```bash
+agentport doctor
+```
+
+It confirms the manifest loads, audit has no errors, and each wrapped command resolves locally.

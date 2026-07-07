@@ -27,6 +27,9 @@ export function renderDocs(loaded: LoadedManifest): string {
     lines.push(tool.description);
     lines.push("");
     lines.push(`- Command: \`${tool.command} ${tool.argv.join(" ")}\``);
+    if ((tool.commandCandidates ?? []).length > 0) {
+      lines.push(`- Command fallbacks: \`${tool.commandCandidates?.join("`, `")}\``);
+    }
     lines.push(`- Risk: \`${tool.risk}\``);
     lines.push(`- Success exit codes: \`${(tool.successExitCodes ?? [0]).join(", ")}\``);
     lines.push(`- Timeout: \`${tool.timeoutMs}ms\``);

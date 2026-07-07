@@ -79,6 +79,14 @@ describe("agentport CLI", () => {
     expect(JSON.parse(result.stdout)).toEqual([]);
   });
 
+  it("prints JSON doctor reports", async () => {
+    const result = await runCli(["doctor", "--json"]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { ok: boolean; checks: Array<{ name: string }> };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.checks.some((check) => check.name === "audit")).toBe(true);
+  });
+
   it("prints the manifest schema as JSON", async () => {
     const result = await runCli(["schema"]);
     expect(result.code).toBe(0);

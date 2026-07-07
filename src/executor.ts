@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { Ajv } from "ajv";
+import { resolveFirstCommand } from "./command.js";
 import { AgentPortError } from "./errors.js";
 import { resolveWithinJail } from "./paths.js";
 import { createRedactor } from "./redact.js";
@@ -36,6 +37,10 @@ export async function executeTool(
   validateInput(tool, input);
   validatePathInputs(loaded.dir, tool, input);
   const cwd = resolveCwd(loaded.dir, tool, input);
+  const command =
+    (await resolveFirstCommand([tool.command, ...(tool.commandCandidates ?? [])], {
+      cwd: loaded.dir
+    })) ?? tool.command;
   const argv = renderArgv(tool.argv, input);
   const stdin = tool.stdin === undefined ? undefined : renderTemplateString(tool.stdin, input);
   const env = buildEnv(tool.envAllowlist, options.extraEnv);
@@ -51,7 +56,7 @@ export async function executeTool(
     let settled = false;
     let timedOut = false;
 
-    const child = spawn(tool.command, argv, {
+    const child = spawn(command, argv, {
       cwd,
       env,
       shell: tool.shell === true,
@@ -106,7 +111,7 @@ export async function executeTool(
         !outputTruncated;
       resolve({
         tool: tool.name,
-        command: tool.command,
+        command,
         argv,
         cwd,
         exitCode,

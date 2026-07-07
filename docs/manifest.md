@@ -17,6 +17,7 @@ AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
 - `title`: Optional display title.
 - `description`: Human-readable tool purpose.
 - `command`: Executable name or path.
+- `commandCandidates`: Optional fallback executable names or paths. AgentPort tries `command` first, then these candidates in order.
 - `argv`: Array of argv template segments.
 - `stdin`: Optional stdin template for CLIs that read standard input.
 - `inputSchema`: JSON-schema-like object for input validation.
@@ -31,6 +32,19 @@ AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
 - `pathInputs`: Input fields that must stay inside the path jail.
 - `shell`: Optional explicit shell mode. Default is `false`.
 - `tests`: Fixture tests for `agentport test`.
+
+## Command Fallbacks
+
+Use `commandCandidates` when a wrapper has a compatible fallback command. This is useful for portable examples and for platforms where the same tool has different binary names:
+
+```yaml
+command: fd
+commandCandidates:
+  - fdfind
+  - tests/fixtures/bin/fd
+```
+
+Relative candidate paths are resolved from the manifest directory. The primary `command` remains the preferred executable.
 
 ## argv Templates
 

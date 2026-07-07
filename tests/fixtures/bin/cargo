@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[0] !== "test") {
+  console.error("fixture cargo supports only `cargo test`");
+  process.exit(2);
+}
+console.log("test result: ok. 1 passed; 0 failed");

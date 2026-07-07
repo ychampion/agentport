@@ -163,6 +163,13 @@
             "type": "string",
             "minLength": 1
           },
+          "commandCandidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
           "argv": {
             "type": "array",
             "items": {

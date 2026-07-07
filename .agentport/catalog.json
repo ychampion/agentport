@@ -55,6 +55,9 @@
       },
       "risk": "read",
       "command": "bun",
+      "commandCandidates": [
+        "tests/fixtures/bin/bun"
+      ],
       "argv": [
         "test",
         "{{path}}"
@@ -98,6 +101,9 @@
       },
       "risk": "read",
       "command": "cargo",
+      "commandCandidates": [
+        "tests/fixtures/bin/cargo"
+      ],
       "argv": [
         "test",
         "--manifest-path",
@@ -150,6 +156,10 @@
       },
       "risk": "read",
       "command": "fd",
+      "commandCandidates": [
+        "fdfind",
+        "tests/fixtures/bin/fd"
+      ],
       "argv": [
         "{{pattern}}",
         "{{path}}"
@@ -194,6 +204,7 @@
       },
       "risk": "read",
       "command": "git",
+      "commandCandidates": [],
       "argv": [
         "diff",
         "--no-index",
@@ -233,6 +244,7 @@
       },
       "risk": "read",
       "command": "git",
+      "commandCandidates": [],
       "argv": [
         "status",
         "--short"
@@ -278,6 +290,9 @@
       },
       "risk": "read",
       "command": "jq",
+      "commandCandidates": [
+        "tests/fixtures/bin/jq"
+      ],
       "argv": [
         "{{filter}}",
         "{{path}}"
@@ -317,6 +332,9 @@
       },
       "risk": "read",
       "command": "pytest",
+      "commandCandidates": [
+        "tests/fixtures/bin/pytest"
+      ],
       "argv": [
         "{{path}}"
       ],
@@ -364,6 +382,9 @@
       },
       "risk": "read",
       "command": "rg",
+      "commandCandidates": [
+        "tests/fixtures/bin/rg"
+      ],
       "argv": [
         "{{query}}",
         "{{path}}"

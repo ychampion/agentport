@@ -53,6 +53,7 @@ export interface AgentPortTool {
   title?: string;
   description: string;
   command: string;
+  commandCandidates?: string[];
   argv: string[];
   stdin?: string;
   inputSchema: JsonSchema;

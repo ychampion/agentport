@@ -30,6 +30,7 @@ export interface AgentPortCatalog {
     inputSchema: unknown;
     risk: string;
     command: string;
+    commandCandidates: string[];
     argv: string[];
     hasStdin: boolean;
     successExitCodes: number[];
@@ -81,6 +82,7 @@ export function buildCatalog(loaded: LoadedManifest): AgentPortCatalog {
         inputSchema: tool.inputSchema,
         risk: tool.risk,
         command: tool.command,
+        commandCandidates: tool.commandCandidates ?? [],
         argv: tool.argv,
         hasStdin: tool.stdin !== undefined,
         successExitCodes: tool.successExitCodes ?? [0],

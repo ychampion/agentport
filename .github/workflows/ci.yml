@@ -63,3 +63,6 @@ jobs:
 
       - name: Audit manifest
         run: npm run audit
+
+      - name: Doctor
+        run: npm run doctor

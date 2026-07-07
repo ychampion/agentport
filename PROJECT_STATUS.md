@@ -18,6 +18,7 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
   - `agentport docs`
   - `agentport schema`
   - `agentport catalog`
+  - `agentport doctor`
   - `agentport install <target>`
   - `agentport serve --stdio`
 - Safe executor:
@@ -32,6 +33,7 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
   - destructive risk confirmation.
   - stdin templates.
   - explicit success exit code lists.
+  - command fallback candidates.
   - clear typed errors.
 - MCP stdio server:
   - `initialize`
@@ -53,6 +55,7 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 - Generated `AGENTPORT.md` support.
 - Generated JSON schema and machine-readable catalog.
 - Project `.mcp.json` for Claude Code and `.codex/config.toml` for Codex.
+- Local doctor report for manifest, audit, and binary availability checks.
 - Unit, integration, example, safety, installer, catalog, and MCP tests.
 - GitHub issue templates, CI workflow, Dependabot, PR template, and community docs.
 
@@ -74,3 +77,4 @@ The current local suite includes unit, integration, example, safety, installer, 
 - No tokens or credentials are intentionally stored in the repository.
 - No fake badges, fake users, fake screenshots, or adoption claims are included.
 - Fixture shims are clearly scoped to deterministic example tests.
+- Example fallback commands prefer real CLIs first and use repo-local shims only when needed.

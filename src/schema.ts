@@ -75,6 +75,7 @@ export const manifestSchema = {
           title: { type: "string", nullable: true },
           description: { type: "string", minLength: 1 },
           command: { type: "string", minLength: 1 },
+          commandCandidates: { type: "array", items: { type: "string" }, nullable: true },
           argv: { type: "array", items: { type: "string" } },
           stdin: { type: "string", nullable: true },
           inputSchema: { type: "object", additionalProperties: true },

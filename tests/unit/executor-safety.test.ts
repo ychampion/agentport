@@ -85,6 +85,19 @@ describe("safe executor", () => {
     await expect(executeTool(loadedWithTool(dir, tool), tool)).rejects.toThrow(/spawn/);
   });
 
+  it("uses the first executable command candidate when the primary command is missing", async () => {
+    const dir = await makeTempDir("command-candidate");
+    const tool = makeTool({
+      command: "definitely-not-agentport-binary",
+      commandCandidates: [process.execPath],
+      argv: ["-e", "console.log('candidate-ok')"]
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool);
+    expect(result.ok).toBe(true);
+    expect(result.command).toBe(process.execPath);
+    expect(result.stdout).toContain("candidate-ok");
+  });
+
   it("blocks non-allowlisted environment variables", async () => {
     const dir = await makeTempDir("env-block");
     const tool = makeTool({

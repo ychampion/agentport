@@ -13,6 +13,7 @@ describe("machine-readable catalog", () => {
     expect(catalog.schemaVersion).toBe(1);
     expect(catalog.mcp.capabilities).toEqual({ tools: true, resources: true, prompts: true });
     expect(catalog.tools[0]?.successExitCodes).toEqual([0]);
+    expect(catalog.tools[0]?.commandCandidates).toEqual([]);
     expect(catalog.tools[0]?.risk).toBe("read");
   });
 });

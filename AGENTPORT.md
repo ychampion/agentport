@@ -17,6 +17,7 @@ Working example wrappers for common developer CLIs.
 Run bun test against the JavaScript fixture test.
 
 - Command: `bun test {{path}}`
+- Command fallbacks: `tests/fixtures/bin/bun`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
@@ -48,6 +49,7 @@ Fixture tests:
 Run cargo test against the Rust fixture crate.
 
 - Command: `cargo test --manifest-path {{manifestPath}} --quiet`
+- Command fallbacks: `tests/fixtures/bin/cargo`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
@@ -79,6 +81,7 @@ Fixture tests:
 Find files by pattern while keeping searched paths inside the manifest jail.
 
 - Command: `fd {{pattern}} {{path}}`
+- Command fallbacks: `fdfind`, `tests/fixtures/bin/fd`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
@@ -177,6 +180,7 @@ Fixture tests:
 Query a local JSON fixture with jq.
 
 - Command: `jq {{filter}} {{path}}`
+- Command fallbacks: `tests/fixtures/bin/jq`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
@@ -215,6 +219,7 @@ Fixture tests:
 Run pytest against a fixture test directory.
 
 - Command: `pytest {{path}}`
+- Command fallbacks: `tests/fixtures/bin/pytest`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `10000ms`
@@ -246,6 +251,7 @@ Fixture tests:
 Search fixture text with ripgrep using argv-array execution.
 
 - Command: `rg {{query}} {{path}}`
+- Command fallbacks: `tests/fixtures/bin/rg`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`

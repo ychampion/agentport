@@ -17,6 +17,7 @@ This runs Vitest tests for:
 - audit reporting.
 - docs rendering.
 - catalog and agent config generation.
+- doctor reports.
 - safe executor behavior.
 - CLI commands.
 - MCP stdio integration.
@@ -45,10 +46,12 @@ npm run ci:local
 
 This is the same sequence used by the GitHub Actions workflow.
 
-It includes docs, schema, and catalog generation:
+It includes docs, schema, catalog generation, audit, and doctor checks:
 
 ```bash
 npm run docs:generate
 npm run schema:generate
 npm run catalog:generate
+npm run audit
+npm run doctor
 ```

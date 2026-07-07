@@ -5,6 +5,7 @@ import { Command } from "commander";
 import { auditManifest, formatAudit } from "./audit.js";
 import { buildCatalog, writeCatalog } from "./catalog.js";
 import { writeDocs } from "./docs.js";
+import { formatDoctorReport, runDoctor } from "./doctor.js";
 import { isAgentPortError } from "./errors.js";
 import { executeTool } from "./executor.js";
 import { installAgentConfigs, type InstallTarget } from "./installers.js";
@@ -57,6 +58,10 @@ interface SchemaOptions {
 
 interface CatalogOptions {
   output?: string;
+}
+
+interface DoctorOptions {
+  json?: boolean;
 }
 
 interface InstallCliOptions {
@@ -232,6 +237,21 @@ program
       process.stdout.write(`Generated ${output}\n`);
     } else {
       process.stdout.write(`${JSON.stringify(buildCatalog(loaded), null, 2)}\n`);
+    }
+  });
+
+program
+  .command("doctor")
+  .description("Check manifest, audit status, and local command availability.")
+  .option("--json", "Emit JSON")
+  .action(async (options: DoctorOptions) => {
+    const loaded = await loadManifest(globalManifestPath());
+    const report = await runDoctor(loaded);
+    process.stdout.write(
+      options.json ? `${JSON.stringify(report, null, 2)}\n` : formatDoctorReport(report)
+    );
+    if (!report.ok) {
+      process.exitCode = 1;
     }
   });
 

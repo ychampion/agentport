@@ -53,8 +53,9 @@
     "docs:generate": "node dist/cli.js docs",
     "schema:generate": "node dist/cli.js schema -o schemas/agentport-manifest.schema.json",
     "catalog:generate": "node dist/cli.js catalog -o .agentport/catalog.json",
+    "doctor": "node dist/cli.js doctor",
     "audit": "node dist/cli.js audit",
-    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run docs:generate && npm run schema:generate && npm run catalog:generate && npm run audit"
+    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run docs:generate && npm run schema:generate && npm run catalog:generate && npm run audit && npm run doctor"
   },
   "dependencies": {
     "ajv": "^8.20.0",

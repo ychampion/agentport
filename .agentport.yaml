@@ -29,6 +29,8 @@ tools:
     title: ripgrep search
     description: Search fixture text with ripgrep using argv-array execution.
     command: rg
+    commandCandidates:
+      - tests/fixtures/bin/rg
     argv:
       - "{{query}}"
       - "{{path}}"
@@ -70,6 +72,9 @@ tools:
     title: fd file finder
     description: Find files by pattern while keeping searched paths inside the manifest jail.
     command: fd
+    commandCandidates:
+      - fdfind
+      - tests/fixtures/bin/fd
     argv:
       - "{{pattern}}"
       - "{{path}}"
@@ -108,6 +113,8 @@ tools:
     title: jq JSON query
     description: Query a local JSON fixture with jq.
     command: jq
+    commandCandidates:
+      - tests/fixtures/bin/jq
     argv:
       - "{{filter}}"
       - "{{path}}"
@@ -218,6 +225,8 @@ tools:
     title: pytest
     description: Run pytest against a fixture test directory.
     command: pytest
+    commandCandidates:
+      - tests/fixtures/bin/pytest
     argv:
       - "{{path}}"
     inputSchema:
@@ -251,6 +260,8 @@ tools:
     title: cargo test
     description: Run cargo test against the Rust fixture crate.
     command: cargo
+    commandCandidates:
+      - tests/fixtures/bin/cargo
     argv:
       - test
       - --manifest-path
@@ -289,6 +300,8 @@ tools:
     title: bun test
     description: Run bun test against the JavaScript fixture test.
     command: bun
+    commandCandidates:
+      - tests/fixtures/bin/bun
     argv:
       - test
       - "{{path}}"
