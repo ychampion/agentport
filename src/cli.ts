@@ -1,11 +1,16 @@
 #!/usr/bin/env node
+import fs from "node:fs/promises";
+import path from "node:path";
 import { Command } from "commander";
 import { auditManifest, formatAudit } from "./audit.js";
+import { buildCatalog, writeCatalog } from "./catalog.js";
 import { writeDocs } from "./docs.js";
 import { isAgentPortError } from "./errors.js";
 import { executeTool } from "./executor.js";
+import { installAgentConfigs, type InstallTarget } from "./installers.js";
 import { getTool, loadManifest, writeManifest } from "./manifest.js";
 import { buildToolDefinition, initProject } from "./scaffold.js";
+import { manifestSchema } from "./schema.js";
 import { serveMcpStdio } from "./mcp.js";
 import { formatTestResults, runToolTests } from "./tester.js";
 import type { RiskLabel } from "./types.js";
@@ -24,8 +29,17 @@ interface AddOptions {
 }
 
 interface RunOptions {
-  json: string;
+  json?: string;
+  inputFile?: string;
   allowRisk: string[];
+}
+
+interface ValidateOptions {
+  json?: boolean;
+}
+
+interface TestOptions {
+  json?: boolean;
 }
 
 interface AuditOptions {
@@ -35,6 +49,22 @@ interface AuditOptions {
 
 interface DocsOptions {
   output: string;
+}
+
+interface SchemaOptions {
+  output?: string;
+}
+
+interface CatalogOptions {
+  output?: string;
+}
+
+interface InstallCliOptions {
+  serverName: string;
+  command: string;
+  arg: string[];
+  manifestRef: string;
+  dryRun?: boolean;
 }
 
 interface ServeOptions {
@@ -89,21 +119,38 @@ program
 program
   .command("validate")
   .description("Validate manifest schema and all tool definitions.")
-  .action(async () => {
+  .option("--json", "Emit JSON")
+  .action(async (options: ValidateOptions) => {
     const loaded = await loadManifest(globalManifestPath());
-    process.stdout.write(`Validated ${loaded.manifest.tools.length} tools in ${loaded.path}\n`);
+    if (options.json) {
+      process.stdout.write(
+        `${JSON.stringify(
+          {
+            ok: true,
+            path: loaded.path,
+            name: loaded.manifest.name,
+            tools: loaded.manifest.tools.map((tool) => tool.name).sort()
+          },
+          null,
+          2
+        )}\n`
+      );
+    } else {
+      process.stdout.write(`Validated ${loaded.manifest.tools.length} tools in ${loaded.path}\n`);
+    }
   });
 
 program
   .command("run")
   .argument("<tool>", "Tool name")
   .description("Execute one wrapped tool safely.")
-  .requiredOption("--json <input>", "JSON input object")
+  .option("--json <input>", "JSON input object")
+  .option("--input-file <path>", "Read JSON input object from a file")
   .option("--allow-risk <risk>", "Allow a risk label for this run", collect, [])
   .action(async (toolName: string, options: RunOptions) => {
     const loaded = await loadManifest(globalManifestPath());
     const tool = getTool(loaded.manifest, toolName);
-    const input = JSON.parse(options.json) as Record<string, unknown>;
+    const input = await readJsonInput(options);
     const result = await executeTool(loaded, tool, { input, allowRisks: options.allowRisk });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     if (result.timedOut || result.outputTruncated) {
@@ -116,10 +163,15 @@ program
 program
   .command("test")
   .description("Run fixture/golden tests for wrapped tools.")
-  .action(async () => {
+  .option("--json", "Emit JSON")
+  .action(async (options: TestOptions) => {
     const loaded = await loadManifest(globalManifestPath());
     const results = await runToolTests(loaded);
-    process.stdout.write(formatTestResults(results));
+    process.stdout.write(
+      options.json
+        ? `${JSON.stringify({ ok: results.every((result) => result.passed), results }, null, 2)}\n`
+        : formatTestResults(results)
+    );
     if (results.some((result) => !result.passed)) {
       process.exitCode = 1;
     }
@@ -151,6 +203,70 @@ program
     const loaded = await loadManifest(globalManifestPath());
     const output = await writeDocs(loaded, options.output);
     process.stdout.write(`Generated ${output}\n`);
+  });
+
+program
+  .command("schema")
+  .description("Print or write the AgentPort manifest JSON Schema.")
+  .option("-o, --output <path>", "Output path")
+  .action(async (options: SchemaOptions) => {
+    const content = `${JSON.stringify(manifestSchema, null, 2)}\n`;
+    if (options.output) {
+      const destination = path.resolve(process.cwd(), options.output);
+      await fs.mkdir(path.dirname(destination), { recursive: true });
+      await fs.writeFile(destination, content, "utf8");
+      process.stdout.write(`Generated ${destination}\n`);
+    } else {
+      process.stdout.write(content);
+    }
+  });
+
+program
+  .command("catalog")
+  .description("Print or write a machine-readable AgentPort tool catalog.")
+  .option("-o, --output <path>", "Output path relative to the manifest directory")
+  .action(async (options: CatalogOptions) => {
+    const loaded = await loadManifest(globalManifestPath());
+    if (options.output) {
+      const output = await writeCatalog(loaded, options.output);
+      process.stdout.write(`Generated ${output}\n`);
+    } else {
+      process.stdout.write(`${JSON.stringify(buildCatalog(loaded), null, 2)}\n`);
+    }
+  });
+
+program
+  .command("install")
+  .argument("<target>", "Agent client target: claude-code, claude, codex, or all")
+  .description("Generate agent MCP client configuration for Claude Code or Codex.")
+  .option("--server-name <name>", "MCP server name", "agentport")
+  .option("--command <command>", "Command the agent should run", "agentport")
+  .option("--arg <arg>", "Command argument placed before AgentPort serve args", collect, [])
+  .option(
+    "--manifest-ref <path>",
+    "Manifest path written into generated client config",
+    ".agentport.yaml"
+  )
+  .option("--dry-run", "Print generated config instead of writing files")
+  .action(async (target: InstallTarget, options: InstallCliOptions) => {
+    if (!["claude-code", "claude", "codex", "all"].includes(target)) {
+      throw new Error("install target must be claude-code, claude, codex, or all");
+    }
+    const loaded = await loadManifest(globalManifestPath());
+    const results = await installAgentConfigs(loaded, target, {
+      serverName: options.serverName,
+      command: options.command,
+      args: options.arg,
+      manifestRef: options.manifestRef,
+      dryRun: Boolean(options.dryRun)
+    });
+    for (const result of results) {
+      if (options.dryRun) {
+        process.stdout.write(`# ${result.target}: ${result.path}\n${result.content}`);
+      } else {
+        process.stdout.write(`Generated ${result.path}\n`);
+      }
+    }
   });
 
 program
@@ -190,4 +306,19 @@ function globalManifestPath(): string | undefined {
 function collect(value: string, previous: string[]): string[] {
   previous.push(value);
   return previous;
+}
+
+async function readJsonInput(options: RunOptions): Promise<Record<string, unknown>> {
+  if (options.json && options.inputFile) {
+    throw new Error("Use either --json or --input-file, not both");
+  }
+  if (options.inputFile) {
+    return JSON.parse(
+      await fs.readFile(path.resolve(process.cwd(), options.inputFile), "utf8")
+    ) as Record<string, unknown>;
+  }
+  if (options.json) {
+    return JSON.parse(options.json) as Record<string, unknown>;
+  }
+  return {};
 }

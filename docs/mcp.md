@@ -11,6 +11,10 @@ The server implements the core local flow:
 - `initialize`
 - `tools/list`
 - `tools/call`
+- `resources/list`
+- `resources/read`
+- `prompts/list`
+- `prompts/get`
 
 `tools/list` returns deterministic tool metadata from `.agentport.yaml`, including each tool name, title, description, and input schema.
 
@@ -24,6 +28,7 @@ The server implements the core local flow:
   "cwd": "/repo",
   "exitCode": 0,
   "signal": null,
+  "ok": true,
   "stdout": "\"agentport\"\n",
   "stderr": "",
   "timedOut": false,
@@ -32,4 +37,26 @@ The server implements the core local flow:
 }
 ```
 
-The implementation follows MCP's JSON-RPC stdio shape and keeps server capabilities minimal: tools only, no resources or prompts in v0.1.
+The server also exposes resources for:
+
+- `agentport://manifest`
+- `agentport://catalog`
+- `agentport://docs`
+
+Prompts provide safe tool-use and manifest-review guidance for clients that surface MCP prompts.
+
+## Agent Config
+
+Generate Claude Code config:
+
+```bash
+agentport install claude-code
+```
+
+Generate Codex config:
+
+```bash
+agentport install codex
+```
+
+See [Agent setup](./agent-setup.md) for exact files and dry-run options.

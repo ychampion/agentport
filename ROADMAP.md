@@ -6,7 +6,7 @@ AgentPort v0.1 focuses on a complete local developer loop: manifests, safe execu
 
 - Review manifest naming and field ergonomics with early users.
 - Add more real-world wrappers from common developer workflows.
-- Exercise the MCP server against multiple clients.
+- Exercise the MCP server against more clients beyond local protocol smoke tests.
 - Decide package publishing flow and provenance requirements.
 - Add release automation after repository visibility changes.
 
@@ -15,8 +15,8 @@ AgentPort v0.1 focuses on a complete local developer loop: manifests, safe execu
 - Richer `agentport add` flows from command help text.
 - Optional policy packs for common risk profiles.
 - Cross-platform fixture strategy for Windows and macOS.
-- JSON Schema export for `.agentport.yaml`.
 - Better golden-output diff reporting.
+- Package publishing and release provenance once the repository is public.
 
 ## Later
 
@@ -24,4 +24,4 @@ AgentPort v0.1 focuses on a complete local developer loop: manifests, safe execu
 - Optional OS sandbox integrations.
 - Manifest composition for monorepos.
 - Signed wrapper catalogs.
-- Richer MCP resources for generated docs and audit reports.
+- Richer MCP resource templates and optional audit-report resources.

@@ -76,6 +76,7 @@ export const manifestSchema = {
           description: { type: "string", minLength: 1 },
           command: { type: "string", minLength: 1 },
           argv: { type: "array", items: { type: "string" } },
+          stdin: { type: "string", nullable: true },
           inputSchema: { type: "object", additionalProperties: true },
           defaults: { type: "object", additionalProperties: true, nullable: true },
           risk: { type: "string", enum: ["read", "write", "network", "destructive"] },
@@ -94,6 +95,11 @@ export const manifestSchema = {
           envAllowlist: { type: "array", items: { type: "string" } },
           timeoutMs: { type: "number", minimum: 1 },
           maxOutputBytes: { type: "number", minimum: 1 },
+          successExitCodes: {
+            type: "array",
+            items: { type: "number", minimum: 0, maximum: 255 },
+            nullable: true
+          },
           secretRedaction: {
             type: "object",
             nullable: true,

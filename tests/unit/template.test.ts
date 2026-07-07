@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderArgv, getByPath } from "../../src/template.js";
+import { renderArgv, getByPath, renderTemplateString } from "../../src/template.js";
 
 describe("argv template rendering", () => {
   it("renders scalar placeholders as one argv element", () => {
@@ -40,5 +40,9 @@ describe("argv template rendering", () => {
     expect(() => renderArgv(["--x={{value}}"], { value: { nested: true } })).toThrow(
       /Cannot embed non-scalar/
     );
+  });
+
+  it("renders template strings for stdin", () => {
+    expect(renderTemplateString("hello {{name}}", { name: "agentport" })).toBe("hello agentport");
   });
 });

@@ -54,6 +54,7 @@ export interface AgentPortTool {
   description: string;
   command: string;
   argv: string[];
+  stdin?: string;
   inputSchema: JsonSchema;
   defaults?: Record<string, unknown>;
   risk: RiskLabel;
@@ -61,6 +62,7 @@ export interface AgentPortTool {
   envAllowlist: string[];
   timeoutMs: number;
   maxOutputBytes: number;
+  successExitCodes?: number[];
   secretRedaction?: SecretRedaction;
   pathInputs?: string[];
   shell?: boolean;
@@ -102,6 +104,7 @@ export interface RunResult {
   cwd: string;
   exitCode: number | null;
   signal: NodeJS.Signals | null;
+  ok: boolean;
   stdout: string;
   stderr: string;
   timedOut: boolean;

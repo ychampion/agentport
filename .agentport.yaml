@@ -200,6 +200,9 @@ tools:
       - HOME
     timeoutMs: 5000
     maxOutputBytes: 131072
+    successExitCodes:
+      - 0
+      - 1
     pathInputs:
       - left
       - right

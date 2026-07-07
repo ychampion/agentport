@@ -41,11 +41,30 @@ describe("agentport CLI", () => {
     expect(result.stdout).toContain("Validated 8 tools");
   });
 
+  it("validates the repository manifest as JSON", async () => {
+    const result = await runCli(["validate", "--json"]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { ok: boolean; tools: string[] };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.tools).toContain("jq");
+  });
+
   it("runs a jq wrapped tool and emits structured JSON", async () => {
     const result = await runCli(["run", "jq", "--json", '{"filter":".tagline"}']);
     expect(result.code).toBe(0);
-    const parsed = JSON.parse(result.stdout) as { stdout: string };
+    const parsed = JSON.parse(result.stdout) as { ok: boolean; stdout: string };
+    expect(parsed.ok).toBe(true);
     expect(parsed.stdout).toContain("Make any CLI safe");
+  });
+
+  it("runs a tool with JSON input from a file", async () => {
+    const dir = await makeTempDir("cli-input-file");
+    const input = path.join(dir, "input.json");
+    await fs.writeFile(input, '{"filter":".name"}', "utf8");
+    const result = await runCli(["run", "jq", "--input-file", input]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { stdout: string };
+    expect(parsed.stdout).toContain("agentport");
   });
 
   it("rejects path escapes through the CLI", async () => {
@@ -58,6 +77,41 @@ describe("agentport CLI", () => {
     const result = await runCli(["audit", "--json"]);
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual([]);
+  });
+
+  it("prints the manifest schema as JSON", async () => {
+    const result = await runCli(["schema"]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { required: string[] };
+    expect(parsed.required).toContain("tools");
+  });
+
+  it("prints the machine-readable catalog as JSON", async () => {
+    const result = await runCli(["catalog"]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      mcp: { capabilities: { resources: boolean; prompts: boolean } };
+      tools: Array<{ name: string }>;
+    };
+    expect(parsed.mcp.capabilities.resources).toBe(true);
+    expect(parsed.mcp.capabilities.prompts).toBe(true);
+    expect(parsed.tools.some((tool) => tool.name === "rg")).toBe(true);
+  });
+
+  it("dry-runs Claude Code MCP config", async () => {
+    const result = await runCli(["install", "claude-code", "--dry-run"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(".mcp.json");
+    expect(result.stdout).toContain('"mcpServers"');
+    expect(result.stdout).toContain('"command": "agentport"');
+  });
+
+  it("dry-runs Codex MCP config", async () => {
+    const result = await runCli(["install", "codex", "--dry-run"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(".codex/config.toml");
+    expect(result.stdout).toContain('[mcp_servers."agentport"]');
+    expect(result.stdout).toContain('enabled_tools = ["bun_test"');
   });
 
   it("generates docs from the manifest", async () => {
@@ -78,6 +132,18 @@ describe("agentport CLI", () => {
     const result = await runCli(["test"]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("8/8 fixture tests passed");
+  });
+
+  it("runs all manifest fixture tests as JSON", async () => {
+    const result = await runCli(["test", "--json"]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      ok: boolean;
+      results: Array<{ passed: boolean }>;
+    };
+    expect(parsed.ok).toBe(true);
+    expect(parsed.results).toHaveLength(8);
+    expect(parsed.results.every((item) => item.passed)).toBe(true);
   });
 
   it("initializes a new AgentPort project", async () => {

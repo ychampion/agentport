@@ -11,6 +11,7 @@ describe("safe executor", () => {
       input: { message: "hello" }
     });
     expect(result.exitCode).toBe(0);
+    expect(result.ok).toBe(true);
     expect(result.stdout).toContain("hello");
   });
 
@@ -35,6 +36,7 @@ describe("safe executor", () => {
     });
     const result = await executeTool(loadedWithTool(dir, tool), tool);
     expect(result.timedOut).toBe(true);
+    expect(result.ok).toBe(false);
   });
 
   it("caps excessive output", async () => {
@@ -45,7 +47,36 @@ describe("safe executor", () => {
     });
     const result = await executeTool(loadedWithTool(dir, tool), tool);
     expect(result.outputTruncated).toBe(true);
+    expect(result.ok).toBe(false);
     expect(result.stdout.length).toBeLessThanOrEqual(128);
+  });
+
+  it("treats configured success exit codes as ok", async () => {
+    const dir = await makeTempDir("success-exit-codes");
+    const tool = makeTool({
+      argv: ["-e", "process.exit(2)"],
+      successExitCodes: [0, 2]
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool);
+    expect(result.exitCode).toBe(2);
+    expect(result.ok).toBe(true);
+  });
+
+  it("renders stdin templates for CLIs that read standard input", async () => {
+    const dir = await makeTempDir("stdin-template");
+    const tool = makeTool({
+      argv: ["-e", "process.stdin.pipe(process.stdout)"],
+      stdin: "hello {{name}}",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name"],
+        properties: { name: { type: "string" } }
+      }
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool, { input: { name: "stdin" } });
+    expect(result.ok).toBe(true);
+    expect(result.stdout).toBe("hello stdin");
   });
 
   it("reports missing binaries clearly", async () => {
@@ -141,5 +172,6 @@ describe("safe executor", () => {
       allowRisks: ["destructive"]
     });
     expect(result.exitCode).toBe(0);
+    expect(result.ok).toBe(true);
   });
 });

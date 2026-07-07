@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "name": "agentport-examples",
+  "manifestPath": ".agentport.yaml",
+  "mcp": {
+    "serverName": "agentport",
+    "protocolVersion": "2025-06-18",
+    "command": "agentport",
+    "args": [
+      "--manifest",
+      ".agentport.yaml",
+      "serve",
+      "--stdio"
+    ],
+    "capabilities": {
+      "tools": true,
+      "resources": true,
+      "prompts": true
+    }
+  },
+  "safety": {
+    "defaultShell": false,
+    "riskLabels": [
+      "read",
+      "write",
+      "network",
+      "destructive"
+    ],
+    "executionControls": [
+      "argv-array execution by default",
+      "input schema validation",
+      "cwd and path jail checks",
+      "environment allowlist",
+      "timeout kill",
+      "stdout/stderr output caps",
+      "secret redaction",
+      "explicit destructive-risk opt-in"
+    ]
+  },
+  "tools": [
+    {
+      "name": "bun_test",
+      "title": "bun test",
+      "description": "Run bun test against the JavaScript fixture test.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/bun/math.test.js",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "bun",
+      "argv": [
+        "test",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME",
+        "BUN_INSTALL",
+        "TMPDIR",
+        "CI"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 262144,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "cargo_test",
+      "title": "cargo test",
+      "description": "Run cargo test against the Rust fixture crate.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "manifestPath": {
+            "type": "string",
+            "default": "examples/fixtures/cargo/Cargo.toml",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "cargo",
+      "argv": [
+        "test",
+        "--manifest-path",
+        "{{manifestPath}}",
+        "--quiet"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "TMPDIR",
+        "CI"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 262144,
+      "pathInputs": [
+        "manifestPath"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "fd",
+      "title": "fd file finder",
+      "description": "Find files by pattern while keeping searched paths inside the manifest jail.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pattern"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "fd",
+      "argv": [
+        "{{pattern}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "git_diff",
+      "title": "git diff --no-index",
+      "description": "Compare two fixture files with git diff without requiring a repository checkout.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "type": "string",
+            "default": "examples/fixtures/diff/a.txt",
+            "x-agentport-path": true
+          },
+          "right": {
+            "type": "string",
+            "default": "examples/fixtures/diff/b.txt",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "git",
+      "argv": [
+        "diff",
+        "--no-index",
+        "--",
+        "{{left}}",
+        "{{right}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0,
+        1
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 131072,
+      "pathInputs": [
+        "left",
+        "right"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "git_status",
+      "title": "git status",
+      "description": "Show short status for the current repository.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "risk": "read",
+      "command": "git",
+      "argv": [
+        "status",
+        "--short"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 131072,
+      "pathInputs": [],
+      "tests": 1
+    },
+    {
+      "name": "jq",
+      "title": "jq JSON query",
+      "description": "Query a local JSON fixture with jq.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "filter"
+        ],
+        "properties": {
+          "filter": {
+            "type": "string",
+            "default": ".name"
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/data/tool.json",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "jq",
+      "argv": [
+        "{{filter}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "pytest",
+      "title": "pytest",
+      "description": "Run pytest against a fixture test directory.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/python",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "pytest",
+      "argv": [
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "PYTHONPATH"
+      ],
+      "timeoutMs": 10000,
+      "maxOutputBytes": 131072,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "rg",
+      "title": "ripgrep search",
+      "description": "Search fixture text with ripgrep using argv-array execution.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search pattern passed as one argv value."
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search",
+            "description": "Relative path to search.",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "rg",
+      "argv": [
+        "{{query}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "NO_COLOR"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    }
+  ],
+  "description": "Working example wrappers for common developer CLIs."
+}

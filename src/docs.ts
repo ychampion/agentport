@@ -28,11 +28,15 @@ export function renderDocs(loaded: LoadedManifest): string {
     lines.push("");
     lines.push(`- Command: \`${tool.command} ${tool.argv.join(" ")}\``);
     lines.push(`- Risk: \`${tool.risk}\``);
+    lines.push(`- Success exit codes: \`${(tool.successExitCodes ?? [0]).join(", ")}\``);
     lines.push(`- Timeout: \`${tool.timeoutMs}ms\``);
     lines.push(`- Output cap: \`${tool.maxOutputBytes} bytes\``);
     lines.push(
       `- cwd policy: \`${tool.cwdPolicy.mode}\`${tool.cwdPolicy.jail === false ? " (jail disabled)" : ""}`
     );
+    if (tool.stdin !== undefined) {
+      lines.push("- stdin: configured");
+    }
     lines.push("");
     lines.push("Input schema:");
     lines.push("");

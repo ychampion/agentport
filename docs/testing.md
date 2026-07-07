@@ -16,6 +16,7 @@ This runs Vitest tests for:
 - manifest validation.
 - audit reporting.
 - docs rendering.
+- catalog and agent config generation.
 - safe executor behavior.
 - CLI commands.
 - MCP stdio integration.
@@ -34,7 +35,7 @@ This runs Vitest checks for the example catalog and then executes `agentport tes
 npm run smoke:mcp
 ```
 
-The smoke test starts the built `dist/cli.js` MCP server, sends `initialize`, `tools/list`, and `tools/call`, and verifies that the `jq` tool responds.
+The smoke test starts the built `dist/cli.js` MCP server, sends `initialize`, `tools/list`, `resources/list`, and `tools/call`, and verifies that the `jq` tool responds.
 
 ## Local CI
 
@@ -43,3 +44,11 @@ npm run ci:local
 ```
 
 This is the same sequence used by the GitHub Actions workflow.
+
+It includes docs, schema, and catalog generation:
+
+```bash
+npm run docs:generate
+npm run schema:generate
+npm run catalog:generate
+```

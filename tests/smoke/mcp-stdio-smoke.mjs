@@ -30,10 +30,11 @@ child.stdin.write(
 );
 child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
 child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" })}\n`);
+child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 3, method: "resources/list" })}\n`);
 child.stdin.write(
   `${JSON.stringify({
     jsonrpc: "2.0",
-    id: 3,
+    id: 4,
     method: "tools/call",
     params: { name: "jq", arguments: { filter: ".name" } }
   })}\n`
@@ -56,7 +57,14 @@ if (
   throw new Error("MCP tools/list smoke failed");
 }
 if (
-  !parsed.find((message) => message.id === 3)?.result?.content?.[0]?.text?.includes("agentport")
+  !parsed
+    .find((message) => message.id === 3)
+    ?.result?.resources?.some((resource) => resource.uri === "agentport://catalog")
+) {
+  throw new Error("MCP resources/list smoke failed");
+}
+if (
+  !parsed.find((message) => message.id === 4)?.result?.content?.[0]?.text?.includes("agentport")
 ) {
   throw new Error("MCP tools/call smoke failed");
 }

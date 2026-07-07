@@ -54,6 +54,16 @@ export function renderArgv(argvTemplate: string[], input: Record<string, unknown
   return rendered;
 }
 
+export function renderTemplateString(template: string, input: Record<string, unknown>): string {
+  return template.replaceAll(embeddedPattern, (_match, key: string) => {
+    const value = getByPath(input, key);
+    if (value === undefined || value === null) {
+      return "";
+    }
+    return valueToArg(value, template);
+  });
+}
+
 function valueToArg(value: unknown, source: string): string {
   if (
     typeof value === "string" ||

@@ -1,0 +1,11 @@
+# BEGIN AgentPort MCP (agentport)
+[mcp_servers."agentport"]
+command = "node"
+args = ["dist/cli.js", "--manifest", ".agentport.yaml", "serve", "--stdio"]
+cwd = "."
+startup_timeout_sec = 10
+tool_timeout_sec = 60
+enabled = true
+enabled_tools = ["bun_test", "cargo_test", "fd", "git_diff", "git_status", "jq", "pytest", "rg"]
+default_tools_approval_mode = "prompt"
+# END AgentPort MCP (agentport)

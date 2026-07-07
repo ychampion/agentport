@@ -18,6 +18,7 @@ Run bun test against the JavaScript fixture test.
 
 - Command: `bun test {{path}}`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `30000ms`
 - Output cap: `262144 bytes`
 - cwd policy: `manifest`
@@ -48,6 +49,7 @@ Run cargo test against the Rust fixture crate.
 
 - Command: `cargo test --manifest-path {{manifestPath}} --quiet`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `30000ms`
 - Output cap: `262144 bytes`
 - cwd policy: `manifest`
@@ -78,6 +80,7 @@ Find files by pattern while keeping searched paths inside the manifest jail.
 
 - Command: `fd {{pattern}} {{path}}`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `5000ms`
 - Output cap: `65536 bytes`
 - cwd policy: `manifest`
@@ -114,6 +117,7 @@ Compare two fixture files with git diff without requiring a repository checkout.
 
 - Command: `git diff --no-index -- {{left}} {{right}}`
 - Risk: `read`
+- Success exit codes: `0, 1`
 - Timeout: `5000ms`
 - Output cap: `131072 bytes`
 - cwd policy: `manifest`
@@ -149,6 +153,7 @@ Show short status for the current repository.
 
 - Command: `git status --short`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `5000ms`
 - Output cap: `131072 bytes`
 - cwd policy: `manifest`
@@ -173,6 +178,7 @@ Query a local JSON fixture with jq.
 
 - Command: `jq {{filter}} {{path}}`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `5000ms`
 - Output cap: `65536 bytes`
 - cwd policy: `manifest`
@@ -210,6 +216,7 @@ Run pytest against a fixture test directory.
 
 - Command: `pytest {{path}}`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `10000ms`
 - Output cap: `131072 bytes`
 - cwd policy: `manifest`
@@ -240,6 +247,7 @@ Search fixture text with ripgrep using argv-array execution.
 
 - Command: `rg {{query}} {{path}}`
 - Risk: `read`
+- Success exit codes: `0`
 - Timeout: `5000ms`
 - Output cap: `65536 bytes`
 - cwd policy: `manifest`

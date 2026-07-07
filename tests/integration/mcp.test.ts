@@ -9,6 +9,9 @@ interface RpcResponse {
   result?: {
     protocolVersion?: string;
     tools?: Array<{ name: string }>;
+    resources?: Array<{ uri: string }>;
+    prompts?: Array<{ name: string }>;
+    contents?: Array<{ text: string }>;
     content?: Array<{ text: string }>;
   };
 }
@@ -44,10 +47,28 @@ describe("MCP stdio server", () => {
       `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`
     );
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" })}\n`);
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 3, method: "resources/list" })}\n`);
     child.stdin.write(
       `${JSON.stringify({
         jsonrpc: "2.0",
-        id: 3,
+        id: 4,
+        method: "resources/read",
+        params: { uri: "agentport://catalog" }
+      })}\n`
+    );
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 5, method: "prompts/list" })}\n`);
+    child.stdin.write(
+      `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: 6,
+        method: "prompts/get",
+        params: { name: "use_agentport_tools" }
+      })}\n`
+    );
+    child.stdin.write(
+      `${JSON.stringify({
+        jsonrpc: "2.0",
+        id: 7,
         method: "tools/call",
         params: { name: "jq", arguments: { filter: ".name" } }
       })}\n`
@@ -61,7 +82,23 @@ describe("MCP stdio server", () => {
     expect(
       parsed.find((message) => message.id === 2)?.result.tools?.some((tool) => tool.name === "jq")
     ).toBe(true);
-    expect(parsed.find((message) => message.id === 3)?.result.content?.[0]?.text).toContain(
+    expect(
+      parsed
+        .find((message) => message.id === 3)
+        ?.result.resources?.some((resource) => resource.uri === "agentport://catalog")
+    ).toBe(true);
+    expect(parsed.find((message) => message.id === 4)?.result.contents?.[0]?.text).toContain(
+      '"schemaVersion": 1'
+    );
+    expect(
+      parsed
+        .find((message) => message.id === 5)
+        ?.result.prompts?.some((prompt) => prompt.name === "use_agentport_tools")
+    ).toBe(true);
+    expect(JSON.stringify(parsed.find((message) => message.id === 6)?.result)).toContain(
+      "schema-valid"
+    );
+    expect(parsed.find((message) => message.id === 7)?.result.content?.[0]?.text).toContain(
       "agentport"
     );
   });

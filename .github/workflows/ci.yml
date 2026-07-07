@@ -55,5 +55,11 @@ jobs:
       - name: Generate docs
         run: npm run docs:generate
 
+      - name: Generate schema
+        run: npm run schema:generate
+
+      - name: Generate catalog
+        run: npm run catalog:generate
+
       - name: Audit manifest
         run: npm run audit

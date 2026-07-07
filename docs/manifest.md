@@ -18,6 +18,7 @@ AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
 - `description`: Human-readable tool purpose.
 - `command`: Executable name or path.
 - `argv`: Array of argv template segments.
+- `stdin`: Optional stdin template for CLIs that read standard input.
 - `inputSchema`: JSON-schema-like object for input validation.
 - `defaults`: Optional input defaults.
 - `risk`: One of `read`, `write`, `network`, or `destructive`.
@@ -25,6 +26,7 @@ AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
 - `envAllowlist`: Environment variable names allowed into the process.
 - `timeoutMs`: Kill timeout in milliseconds.
 - `maxOutputBytes`: Maximum captured stdout or stderr bytes.
+- `successExitCodes`: Exit codes that count as successful. Defaults to `[0]`.
 - `secretRedaction`: Env names and regex patterns to redact.
 - `pathInputs`: Input fields that must stay inside the path jail.
 - `shell`: Optional explicit shell mode. Default is `false`.
@@ -48,6 +50,24 @@ argv:
 ```
 
 AgentPort does not split rendered strings on whitespace. `hello world` remains one argv value.
+
+## stdin Templates
+
+Some CLIs read input from stdin instead of file paths or argv. Use `stdin` for that shape:
+
+```yaml
+stdin: "{{body}}"
+```
+
+The same scalar placeholder rules apply as argv templates.
+
+## Success Exit Codes
+
+Some useful CLIs return non-zero status for expected states. For example, `git diff --no-index` returns `1` when files differ. Declare those codes so MCP clients see `ok: true`:
+
+```yaml
+successExitCodes: [0, 1]
+```
 
 ## Path Inputs
 

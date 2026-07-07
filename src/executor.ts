@@ -4,7 +4,7 @@ import { Ajv } from "ajv";
 import { AgentPortError } from "./errors.js";
 import { resolveWithinJail } from "./paths.js";
 import { createRedactor } from "./redact.js";
-import { getByPath, renderArgv } from "./template.js";
+import { getByPath, renderArgv, renderTemplateString } from "./template.js";
 import type { AgentPortTool, LoadedManifest, RunResult, SecretRedaction } from "./types.js";
 
 export interface ExecuteOptions {
@@ -37,6 +37,7 @@ export async function executeTool(
   validatePathInputs(loaded.dir, tool, input);
   const cwd = resolveCwd(loaded.dir, tool, input);
   const argv = renderArgv(tool.argv, input);
+  const stdin = tool.stdin === undefined ? undefined : renderTemplateString(tool.stdin, input);
   const env = buildEnv(tool.envAllowlist, options.extraEnv);
   const redact = createRedactor(mergeRedaction(tool.secretRedaction, options.extraEnv), {
     ...process.env,
@@ -88,9 +89,21 @@ export async function executeTool(
       }
     });
 
+    if (stdin === undefined) {
+      child.stdin.end();
+    } else {
+      child.stdin.end(stdin);
+    }
+
     child.on("close", (exitCode, signal) => {
       clearTimeout(timeout);
       settled = true;
+      const successExitCodes = tool.successExitCodes ?? [0];
+      const ok =
+        typeof exitCode === "number" &&
+        successExitCodes.includes(exitCode) &&
+        !timedOut &&
+        !outputTruncated;
       resolve({
         tool: tool.name,
         command: tool.command,
@@ -98,6 +111,7 @@ export async function executeTool(
         cwd,
         exitCode,
         signal,
+        ok,
         stdout: redact(stdout),
         stderr: redact(stderr),
         timedOut,
