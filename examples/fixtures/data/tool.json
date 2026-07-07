@@ -1,0 +1,5 @@
+{
+  "name": "agentport",
+  "tagline": "Make any CLI safe for AI agents",
+  "risks": ["read", "write", "network", "destructive"]
+}

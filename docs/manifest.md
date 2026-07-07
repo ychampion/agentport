@@ -1,0 +1,107 @@
+# Manifest Reference
+
+AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
+
+## Top-Level Fields
+
+- `version`: Manifest version. Current value is `1`.
+- `name`: Project or wrapper catalog name.
+- `description`: Optional human-readable summary.
+- `defaults`: Optional default values applied to tools before validation.
+- `testDefaults`: Optional fixture-test settings.
+- `tools`: Tool definitions.
+
+## Tool Fields
+
+- `name`: Stable MCP and CLI identifier.
+- `title`: Optional display title.
+- `description`: Human-readable tool purpose.
+- `command`: Executable name or path.
+- `argv`: Array of argv template segments.
+- `inputSchema`: JSON-schema-like object for input validation.
+- `defaults`: Optional input defaults.
+- `risk`: One of `read`, `write`, `network`, or `destructive`.
+- `cwdPolicy`: Working-directory policy.
+- `envAllowlist`: Environment variable names allowed into the process.
+- `timeoutMs`: Kill timeout in milliseconds.
+- `maxOutputBytes`: Maximum captured stdout or stderr bytes.
+- `secretRedaction`: Env names and regex patterns to redact.
+- `pathInputs`: Input fields that must stay inside the path jail.
+- `shell`: Optional explicit shell mode. Default is `false`.
+- `tests`: Fixture tests for `agentport test`.
+
+## argv Templates
+
+Exact placeholders become argv elements:
+
+```yaml
+argv:
+  - "{{query}}"
+  - "{{path}}"
+```
+
+Array values expand into multiple argv elements. Embedded placeholders are supported only for scalar values:
+
+```yaml
+argv:
+  - "--format={{format}}"
+```
+
+AgentPort does not split rendered strings on whitespace. `hello world` remains one argv value.
+
+## Path Inputs
+
+Mark path-like inputs with `x-agentport-path: true` and/or list them in `pathInputs`.
+
+```yaml
+inputSchema:
+  type: object
+  properties:
+    path:
+      type: string
+      x-agentport-path: true
+pathInputs:
+  - path
+```
+
+Path inputs must be relative and must resolve inside the configured jail root.
+
+## cwd Policy
+
+```yaml
+cwdPolicy:
+  mode: manifest
+  jail: true
+```
+
+Supported modes:
+
+- `manifest`: Run from the manifest directory.
+- `workspace`: Run from the current process working directory, clamped to the jail when needed.
+- `fixed`: Run from a fixed path relative to the manifest.
+- `input`: Read cwd from an input field.
+
+`jailRoot` can override the default jail root, but should stay relative to the manifest for reviewability.
+
+## Tests
+
+Each tool can define fixture tests:
+
+```yaml
+tests:
+  - name: finds expected output
+    input:
+      query: AgentPort
+    expect:
+      exitCode: 0
+      stdoutContains:
+        - AgentPort
+```
+
+Supported expectations:
+
+- `exitCode`
+- `stdoutContains`
+- `stderrContains`
+- `stdoutNotContains`
+- `stderrNotContains`

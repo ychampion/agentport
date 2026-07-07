@@ -1,0 +1,318 @@
+version: 1
+name: agentport-examples
+description: Working example wrappers for common developer CLIs.
+defaults:
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist:
+    - PATH
+    - HOME
+    - CARGO_HOME
+    - RUSTUP_HOME
+    - BUN_INSTALL
+    - TMPDIR
+    - CI
+    - NO_COLOR
+  timeoutMs: 15000
+  maxOutputBytes: 262144
+  secretRedaction:
+    env:
+      - AGENTPORT_TEST_SECRET
+    patterns:
+      - "gho_[A-Za-z0-9_]+"
+testDefaults:
+  prependPath: tests/fixtures/bin
+tools:
+  - name: rg
+    title: ripgrep search
+    description: Search fixture text with ripgrep using argv-array execution.
+    command: rg
+    argv:
+      - "{{query}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          description: Search pattern passed as one argv value.
+        path:
+          type: string
+          default: examples/fixtures/search
+          description: Relative path to search.
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - NO_COLOR
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: finds AgentPort in fixture notes
+        input:
+          query: AgentPort
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - AgentPort fixture
+
+  - name: fd
+    title: fd file finder
+    description: Find files by pattern while keeping searched paths inside the manifest jail.
+    command: fd
+    argv:
+      - "{{pattern}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required:
+        - pattern
+      properties:
+        pattern:
+          type: string
+        path:
+          type: string
+          default: examples/fixtures/search
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: finds notes file with fd-compatible fixture
+        input:
+          pattern: notes
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - notes.md
+
+  - name: jq
+    title: jq JSON query
+    description: Query a local JSON fixture with jq.
+    command: jq
+    argv:
+      - "{{filter}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required:
+        - filter
+      properties:
+        filter:
+          type: string
+          default: .name
+        path:
+          type: string
+          default: examples/fixtures/data/tool.json
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: extracts tool name
+        input:
+          filter: .name
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - agentport
+
+  - name: git_status
+    title: git status
+    description: Show short status for the current repository.
+    command: git
+    argv:
+      - status
+      - --short
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties: {}
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+    timeoutMs: 5000
+    maxOutputBytes: 131072
+    tests:
+      - name: reports status successfully
+        input: {}
+        expect:
+          exitCode: 0
+
+  - name: git_diff
+    title: git diff --no-index
+    description: Compare two fixture files with git diff without requiring a repository checkout.
+    command: git
+    argv:
+      - diff
+      - --no-index
+      - --
+      - "{{left}}"
+      - "{{right}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        left:
+          type: string
+          default: examples/fixtures/diff/a.txt
+          x-agentport-path: true
+        right:
+          type: string
+          default: examples/fixtures/diff/b.txt
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+    timeoutMs: 5000
+    maxOutputBytes: 131072
+    pathInputs:
+      - left
+      - right
+    tests:
+      - name: shows fixture difference
+        input: {}
+        expect:
+          exitCode: 1
+          stdoutContains:
+            - +after
+
+  - name: pytest
+    title: pytest
+    description: Run pytest against a fixture test directory.
+    command: pytest
+    argv:
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          default: examples/fixtures/python
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - PYTHONPATH
+    timeoutMs: 10000
+    maxOutputBytes: 131072
+    pathInputs:
+      - path
+    tests:
+      - name: runs pytest-compatible fixture
+        input: {}
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - 1 passed
+
+  - name: cargo_test
+    title: cargo test
+    description: Run cargo test against the Rust fixture crate.
+    command: cargo
+    argv:
+      - test
+      - --manifest-path
+      - "{{manifestPath}}"
+      - --quiet
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        manifestPath:
+          type: string
+          default: examples/fixtures/cargo/Cargo.toml
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+      - CARGO_HOME
+      - RUSTUP_HOME
+      - TMPDIR
+      - CI
+    timeoutMs: 30000
+    maxOutputBytes: 262144
+    pathInputs:
+      - manifestPath
+    tests:
+      - name: runs Rust fixture tests
+        input: {}
+        expect:
+          exitCode: 0
+
+  - name: bun_test
+    title: bun test
+    description: Run bun test against the JavaScript fixture test.
+    command: bun
+    argv:
+      - test
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          default: examples/fixtures/bun/math.test.js
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+      - BUN_INSTALL
+      - TMPDIR
+      - CI
+    timeoutMs: 30000
+    maxOutputBytes: 262144
+    pathInputs:
+      - path
+    tests:
+      - name: runs Bun fixture tests
+        input: {}
+        expect:
+          exitCode: 0

@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+const target = process.argv[2] ?? ".";
+console.log(`${target}/test_sample.py .`);
+console.log("1 passed in 0.01s");

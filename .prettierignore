@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+examples/fixtures/cargo/target
+package-lock.json
+AGENTPORT.md

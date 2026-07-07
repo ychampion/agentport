@@ -1,0 +1,72 @@
+{
+  "name": "agentport",
+  "version": "0.1.0",
+  "description": "Make any CLI safe for AI agents — typed, tested MCP wrappers for terminal tools.",
+  "type": "module",
+  "license": "MIT",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ychampion/agentport.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ychampion/agentport/issues"
+  },
+  "homepage": "https://github.com/ychampion/agentport#readme",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "codex",
+    "developer-tools",
+    "cli",
+    "terminal",
+    "automation",
+    "agent-tools",
+    "security",
+    "sandbox"
+  ],
+  "bin": {
+    "agentport": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "clean": "rm -rf dist coverage",
+    "build": "tsc -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:examples": "vitest run tests/examples && node dist/cli.js test",
+    "smoke:mcp": "node tests/smoke/mcp-stdio-smoke.mjs",
+    "docs:generate": "node dist/cli.js docs",
+    "audit": "node dist/cli.js audit",
+    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run docs:generate && npm run audit"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "commander": "^15.0.0",
+    "js-yaml": "^5.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.6.0",
+    "prettier": "^3.9.4",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.63.0",
+    "vitest": "^4.1.10"
+  }
+}
