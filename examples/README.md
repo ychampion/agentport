@@ -4,6 +4,10 @@ The root `.agentport.yaml` includes working examples for common developer tools:
 
 - `rg`
 - `fd`
+- `grep_text`
+- `glob_files`
+- `list_files`
+- `read_file_head`
 - `jq`
 - `node --check`
 - `npm test`

@@ -175,6 +175,89 @@ Fixture tests:
 
 - reports status successfully
 
+### glob_files
+
+Find files by glob pattern without relying on shell expansion.
+
+- Command: `fd --glob {{pattern}} {{path}}`
+- Command fallbacks: `fdfind`, `tests/fixtures/bin/fd`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `5000ms`
+- Output cap: `65536 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pattern"
+  ],
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "default": "*.md"
+    },
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/search",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- matches markdown fixture
+
+### grep_text
+
+Search text with line and column numbers while keeping paths inside the manifest jail.
+
+- Command: `rg --line-number --column --glob {{glob}} {{query}} {{path}}`
+- Command fallbacks: `tests/fixtures/bin/rg`
+- Risk: `read`
+- Success exit codes: `0, 1`
+- Timeout: `5000ms`
+- Output cap: `65536 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "query"
+  ],
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Search text passed as one argv value."
+    },
+    "glob": {
+      "type": "string",
+      "default": "*.md",
+      "description": "File glob passed to ripgrep without shell expansion."
+    },
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/search",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- finds text with line metadata
+
 ### jq
 
 Query a local JSON fixture with jq.
@@ -213,6 +296,38 @@ Input schema:
 Fixture tests:
 
 - extracts tool name
+
+### list_files
+
+List files below a reviewed path while keeping traversal inside the manifest jail.
+
+- Command: `fd --type f --glob * {{path}}`
+- Command fallbacks: `fdfind`, `tests/fixtures/bin/fd`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `5000ms`
+- Output cap: `65536 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/search",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- lists fixture file
 
 ### node_check
 
@@ -339,6 +454,44 @@ Input schema:
 Fixture tests:
 
 - runs pytest-compatible fixture
+
+### read_file_head
+
+Read the first N lines of one reviewed file without exposing arbitrary shell access.
+
+- Command: `head -n {{lines}} {{path}}`
+- Command fallbacks: `tests/fixtures/bin/head`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `5000ms`
+- Output cap: `65536 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "lines": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 200
+    },
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/search/notes.md",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- reads first lines of fixture
 
 ### rg
 

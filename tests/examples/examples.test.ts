@@ -12,11 +12,15 @@ describe("example manifest", () => {
       "fd",
       "git_diff",
       "git_status",
+      "glob_files",
+      "grep_text",
       "jq",
+      "list_files",
       "node_check",
       "npm_test",
       "prettier_check",
       "pytest",
+      "read_file_head",
       "rg",
       "tsc_no_emit"
     ]);
@@ -30,7 +34,7 @@ describe("example manifest", () => {
   it("passes all example fixture tests", async () => {
     const loaded = await loadManifest(path.resolve(".agentport.yaml"));
     const results = await runToolTests(loaded);
-    expect(results).toHaveLength(12);
+    expect(results).toHaveLength(16);
     expect(results.every((result) => result.passed)).toBe(true);
   });
 });

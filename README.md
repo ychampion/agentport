@@ -37,16 +37,16 @@ npm run build
 node dist/cli.js --help
 ```
 
-After the npm package name is resolved and published:
+After the scoped npm package is published:
 
 ```bash
-npm install -g agentport
+npm install -g @ychampion/agentport
 agentport --help
 agentport init
 agentport doctor
 ```
 
-Note: the unscoped npm package name `agentport` is currently taken by another npm maintainer. See [npm publishing](./docs/npm-publishing.md) before tagging a real release.
+The npm package is scoped as `@ychampion/agentport` because the unscoped `agentport` package name is already taken. The installed CLI command is still `agentport`.
 
 ## Try It Locally
 
@@ -196,6 +196,10 @@ The root manifest includes wrappers for common developer tasks:
 
 - `rg`
 - `fd`
+- `grep_text`
+- `glob_files`
+- `list_files`
+- `read_file_head`
 - `jq`
 - `node --check`
 - `npm test`

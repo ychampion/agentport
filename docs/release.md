@@ -6,9 +6,9 @@ AgentPort releases are npm-first. GitHub releases attach the packed tarball and 
 
 - Repository is public.
 - `package.json` version is the version you intend to release.
-- npm package naming is resolved. The unscoped `agentport` package name is already taken on npm, so either get maintainer access or switch to a controlled scoped package name first.
+- npm package naming is resolved. This repo publishes `@ychampion/agentport`; the installed CLI command remains `agentport`.
 - GitHub Actions are enabled.
-- npm package ownership for the final package name is available to the maintainer account.
+- npm package ownership for `@ychampion/agentport` is available to the maintainer account.
 - npm trusted publishing is configured for this repository and `.github/workflows/release.yml`, or `NPM_TOKEN` is configured as a repository secret.
 - GitHub private vulnerability reporting is enabled.
 
@@ -65,8 +65,8 @@ On a version tag, `.github/workflows/release.yml`:
 After npm publish finishes:
 
 ```bash
-npm view agentport version
-npm install -g agentport
+npm view @ychampion/agentport version
+npm install -g @ychampion/agentport
 agentport --version
 agentport init
 agentport doctor

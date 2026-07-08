@@ -1,5 +1,5 @@
 {
-  "name": "agentport",
+  "name": "@ychampion/agentport",
   "version": "0.1.0",
   "description": "Make any CLI safe for AI agents — typed, tested MCP wrappers for terminal tools.",
   "type": "module",

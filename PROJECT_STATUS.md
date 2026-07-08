@@ -6,7 +6,7 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 
 ## Completed
 
-- TypeScript/Node npm CLI with binary name `agentport`.
+- TypeScript/Node npm CLI with package name `@ychampion/agentport` and binary name `agentport`.
 - `.agentport.yaml` manifest loader, schema validation, and default normalization.
 - CLI commands:
   - `agentport init`
@@ -46,6 +46,10 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 - Example wrappers:
   - `rg`
   - `fd`
+  - `grep_text`
+  - `glob_files`
+  - `list_files`
+  - `read_file_head`
   - `jq`
   - `node --check`
   - `npm test`
@@ -73,12 +77,12 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 
 ## Verification Snapshot
 
-The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 12 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
+The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 16 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
 
 ## Launch Gaps
 
-- Package has not been published to npm.
-- The unscoped npm package name `agentport` is already published by another maintainer, so npm package naming/ownership must be resolved before a real release.
+- Package `@ychampion/agentport` has not been published to npm.
+- The unscoped npm package name `agentport` is already published by another maintainer, so this project uses the scoped npm package name `@ychampion/agentport` while keeping the `agentport` CLI binary.
 - GitHub release has not been created.
 - Repository visibility remains private until the owner changes it.
 - npm trusted publishing or an `NPM_TOKEN` secret still needs owner setup before tag publishing can succeed.

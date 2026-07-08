@@ -109,6 +109,183 @@ tools:
           stdoutContains:
             - notes.md
 
+  - name: grep_text
+    title: grep text with ripgrep
+    description: Search text with line and column numbers while keeping paths inside the manifest jail.
+    command: rg
+    commandCandidates:
+      - tests/fixtures/bin/rg
+    argv:
+      - --line-number
+      - --column
+      - --glob
+      - "{{glob}}"
+      - "{{query}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          description: Search text passed as one argv value.
+        glob:
+          type: string
+          default: "*.md"
+          description: File glob passed to ripgrep without shell expansion.
+        path:
+          type: string
+          default: examples/fixtures/search
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - NO_COLOR
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    successExitCodes:
+      - 0
+      - 1
+    pathInputs:
+      - path
+    tests:
+      - name: finds text with line metadata
+        input:
+          query: AgentPort
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - AgentPort fixture
+
+  - name: glob_files
+    title: glob files
+    description: Find files by glob pattern without relying on shell expansion.
+    command: fd
+    commandCandidates:
+      - fdfind
+      - tests/fixtures/bin/fd
+    argv:
+      - --glob
+      - "{{pattern}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required:
+        - pattern
+      properties:
+        pattern:
+          type: string
+          default: "*.md"
+        path:
+          type: string
+          default: examples/fixtures/search
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: matches markdown fixture
+        input:
+          pattern: "*.md"
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - notes.md
+
+  - name: list_files
+    title: list files
+    description: List files below a reviewed path while keeping traversal inside the manifest jail.
+    command: fd
+    commandCandidates:
+      - fdfind
+      - tests/fixtures/bin/fd
+    argv:
+      - --type
+      - f
+      - --glob
+      - "*"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          default: examples/fixtures/search
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: lists fixture file
+        input: {}
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - notes.md
+
+  - name: read_file_head
+    title: read file head
+    description: Read the first N lines of one reviewed file without exposing arbitrary shell access.
+    command: head
+    commandCandidates:
+      - tests/fixtures/bin/head
+    argv:
+      - -n
+      - "{{lines}}"
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        lines:
+          type: integer
+          default: 20
+          minimum: 1
+          maximum: 200
+        path:
+          type: string
+          default: examples/fixtures/search/notes.md
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: reads first lines of fixture
+        input:
+          lines: 5
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - AgentPort fixture
+
   - name: jq
     title: jq JSON query
     description: Query a local JSON fixture with jq.

@@ -17,5 +17,7 @@ All notable changes to AgentPort will be documented here.
 - Added public-beta smoke scripts for self-hosted Linux CI, client configs, package installation, and public-clean scanning.
 - Added release guardrails, package lifecycle checks, npm provenance release workflow, CodeQL, support policy, and release checklist.
 - Added Node, npm, TypeScript, and Prettier wrapper examples plus compatibility-proof and npm publishing setup docs.
+- Switched npm package name to `@ychampion/agentport` while keeping the installed CLI binary as `agentport`.
+- Added agent-style grep, glob, file listing, and bounded file-read examples.
 - Added tested example wrappers for `rg`, `fd`, `jq`, `git status`, `git diff`, `pytest`, `cargo test`, and `bun test`.
 - Added OSS repository metadata, documentation, and local CI workflow.

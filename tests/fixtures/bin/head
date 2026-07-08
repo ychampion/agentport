@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+
+const args = process.argv.slice(2);
+let lines = 10;
+if (args[0] === "-n") {
+  lines = Number(args.shift() && args.shift());
+}
+const file = args[0];
+if (!file) {
+  console.error("usage: head -n <lines> <file>");
+  process.exit(2);
+}
+console.log(fs.readFileSync(file, "utf8").split(/\r?\n/).slice(0, lines).join("\n"));

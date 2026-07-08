@@ -55,7 +55,7 @@ Automated stdio smoke does not replace opening real clients. Before the first pu
 For each row:
 
 ```bash
-npm install -g agentport
+npm install -g @ychampion/agentport
 mkdir agentport-compat-smoke
 cd agentport-compat-smoke
 agentport init

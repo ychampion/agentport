@@ -2,7 +2,23 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const [query = "", root = "."] = process.argv.slice(2);
+const args = process.argv.slice(2);
+let glob = "";
+let lineNumber = false;
+let column = false;
+
+while (args[0]?.startsWith("-")) {
+  const flag = args.shift();
+  if (flag === "--glob" || flag === "-g") {
+    glob = args.shift() ?? "";
+  } else if (flag === "--line-number" || flag === "-n") {
+    lineNumber = true;
+  } else if (flag === "--column") {
+    column = true;
+  }
+}
+
+const [query = "", root = "."] = args;
 let found = false;
 
 function walk(dir) {
@@ -12,14 +28,35 @@ function walk(dir) {
       walk(full);
       continue;
     }
+    if (glob && !matchesGlob(full, glob)) {
+      continue;
+    }
     const lines = fs.readFileSync(full, "utf8").split(/\r?\n/);
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
       if (line.includes(query)) {
         found = true;
-        console.log(`${full}:${line}`);
+        const fields = [full];
+        if (lineNumber) {
+          fields.push(String(index + 1));
+        }
+        if (column) {
+          fields.push(String(line.indexOf(query) + 1));
+        }
+        fields.push(line);
+        console.log(fields.join(":"));
       }
     }
   }
+}
+
+function matchesGlob(filePath, pattern) {
+  if (!pattern || pattern === "*") {
+    return true;
+  }
+  if (pattern.startsWith("*.")) {
+    return filePath.endsWith(pattern.slice(1));
+  }
+  return path.basename(filePath).includes(pattern.replaceAll("*", ""));
 }
 
 walk(root);

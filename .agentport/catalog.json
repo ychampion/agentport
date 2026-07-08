@@ -267,6 +267,117 @@
       "tests": 1
     },
     {
+      "name": "glob_files",
+      "title": "glob files",
+      "description": "Find files by glob pattern without relying on shell expansion.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pattern"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "default": "*.md"
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "fd",
+      "commandCandidates": [
+        "fdfind",
+        "tests/fixtures/bin/fd"
+      ],
+      "argv": [
+        "--glob",
+        "{{pattern}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "grep_text",
+      "title": "grep text with ripgrep",
+      "description": "Search text with line and column numbers while keeping paths inside the manifest jail.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text passed as one argv value."
+          },
+          "glob": {
+            "type": "string",
+            "default": "*.md",
+            "description": "File glob passed to ripgrep without shell expansion."
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "rg",
+      "commandCandidates": [
+        "tests/fixtures/bin/rg"
+      ],
+      "argv": [
+        "--line-number",
+        "--column",
+        "--glob",
+        "{{glob}}",
+        "{{query}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0,
+        1
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "NO_COLOR"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
       "name": "jq",
       "title": "jq JSON query",
       "description": "Query a local JSON fixture with jq.",
@@ -295,6 +406,52 @@
       ],
       "argv": [
         "{{filter}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "list_files",
+      "title": "list files",
+      "description": "List files below a reviewed path while keeping traversal inside the manifest jail.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "fd",
+      "commandCandidates": [
+        "fdfind",
+        "tests/fixtures/bin/fd"
+      ],
+      "argv": [
+        "--type",
+        "f",
+        "--glob",
+        "*",
         "{{path}}"
       ],
       "hasStdin": false,
@@ -481,6 +638,55 @@
       ],
       "timeoutMs": 10000,
       "maxOutputBytes": 131072,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "read_file_head",
+      "title": "read file head",
+      "description": "Read the first N lines of one reviewed file without exposing arbitrary shell access.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "default": 20,
+            "minimum": 1,
+            "maximum": 200
+          },
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/search/notes.md",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "head",
+      "commandCandidates": [
+        "tests/fixtures/bin/head"
+      ],
+      "argv": [
+        "-n",
+        "{{lines}}",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
       "pathInputs": [
         "path"
       ],

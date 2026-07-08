@@ -101,6 +101,151 @@ These snippets are starting points. Review risk, paths, env, output caps, and te
         exitCode: 0
 ```
 
+## Grep Text With rg
+
+```yaml
+- name: grep_text
+  description: Search text with line and column numbers.
+  command: rg
+  argv:
+    - --line-number
+    - --column
+    - --glob
+    - "{{glob}}"
+    - "{{query}}"
+    - "{{path}}"
+  inputSchema:
+    type: object
+    additionalProperties: false
+    required: [query]
+    properties:
+      query:
+        type: string
+      glob:
+        type: string
+        default: "*.ts"
+      path:
+        type: string
+        default: src
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH, NO_COLOR]
+  timeoutMs: 5000
+  maxOutputBytes: 65536
+  successExitCodes: [0, 1]
+  pathInputs: [path]
+  tests:
+    - name: finds expected text
+      input:
+        query: AgentPort
+      expect:
+        exitCode: 0
+```
+
+## Glob Files Without Shell Expansion
+
+```yaml
+- name: glob_files
+  description: Find files by glob pattern without relying on shell expansion.
+  command: fd
+  argv: [--glob, "{{pattern}}", "{{path}}"]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    required: [pattern]
+    properties:
+      pattern:
+        type: string
+        default: "*.md"
+      path:
+        type: string
+        default: .
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH]
+  timeoutMs: 5000
+  maxOutputBytes: 65536
+  pathInputs: [path]
+  tests:
+    - name: finds markdown
+      input:
+        pattern: "*.md"
+      expect:
+        exitCode: 0
+```
+
+## List Files
+
+```yaml
+- name: list_files
+  description: List files below a reviewed path.
+  command: fd
+  argv: [--type, f, --glob, "*", "{{path}}"]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      path:
+        type: string
+        default: .
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH]
+  timeoutMs: 5000
+  maxOutputBytes: 65536
+  pathInputs: [path]
+  tests:
+    - name: lists files
+      input: {}
+      expect:
+        exitCode: 0
+```
+
+## Read File Head
+
+```yaml
+- name: read_file_head
+  description: Read the first N lines of one reviewed file.
+  command: head
+  argv: [-n, "{{lines}}", "{{path}}"]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      lines:
+        type: integer
+        default: 80
+        minimum: 1
+        maximum: 200
+      path:
+        type: string
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH]
+  timeoutMs: 5000
+  maxOutputBytes: 65536
+  pathInputs: [path]
+  tests:
+    - name: reads fixture
+      input:
+        path: README.md
+        lines: 20
+      expect:
+        exitCode: 0
+```
+
 ## Run Python Tests
 
 ```yaml
