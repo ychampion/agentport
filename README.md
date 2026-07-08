@@ -37,7 +37,7 @@ npm run build
 node dist/cli.js --help
 ```
 
-After the npm package is published:
+After the npm package name is resolved and published:
 
 ```bash
 npm install -g agentport
@@ -45,6 +45,8 @@ agentport --help
 agentport init
 agentport doctor
 ```
+
+Note: the unscoped npm package name `agentport` is currently taken by another npm maintainer. See [npm publishing](./docs/npm-publishing.md) before tagging a real release.
 
 ## Try It Locally
 

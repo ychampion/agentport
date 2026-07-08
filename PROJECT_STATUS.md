@@ -78,6 +78,7 @@ The current local suite includes unit, integration, example, safety, installer, 
 ## Launch Gaps
 
 - Package has not been published to npm.
+- The unscoped npm package name `agentport` is already published by another maintainer, so npm package naming/ownership must be resolved before a real release.
 - GitHub release has not been created.
 - Repository visibility remains private until the owner changes it.
 - npm trusted publishing or an `NPM_TOKEN` secret still needs owner setup before tag publishing can succeed.

@@ -6,8 +6,9 @@ AgentPort releases are npm-first. GitHub releases attach the packed tarball and 
 
 - Repository is public.
 - `package.json` version is the version you intend to release.
+- npm package naming is resolved. The unscoped `agentport` package name is already taken on npm, so either get maintainer access or switch to a controlled scoped package name first.
 - GitHub Actions are enabled.
-- npm package ownership for `agentport` is available to the maintainer account.
+- npm package ownership for the final package name is available to the maintainer account.
 - npm trusted publishing is configured for this repository and `.github/workflows/release.yml`, or `NPM_TOKEN` is configured as a repository secret.
 - GitHub private vulnerability reporting is enabled.
 
