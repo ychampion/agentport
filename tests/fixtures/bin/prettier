@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (!args.includes("--check")) {
+  console.error("fixture prettier expects --check");
+  process.exit(2);
+}
+console.log("Checking formatting...");
+console.log("All matched files use Prettier code style!");

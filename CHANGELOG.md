@@ -16,5 +16,6 @@ All notable changes to AgentPort will be documented here.
 - Added JSON output modes for validation and fixture tests.
 - Added public-beta smoke scripts for self-hosted Linux CI, client configs, package installation, and public-clean scanning.
 - Added release guardrails, package lifecycle checks, npm provenance release workflow, CodeQL, support policy, and release checklist.
+- Added Node, npm, TypeScript, and Prettier wrapper examples plus compatibility-proof and npm publishing setup docs.
 - Added tested example wrappers for `rg`, `fd`, `jq`, `git status`, `git diff`, `pytest`, `cargo test`, and `bun test`.
 - Added OSS repository metadata, documentation, and local CI workflow.

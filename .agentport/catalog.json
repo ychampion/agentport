@@ -316,6 +316,135 @@
       "tests": 1
     },
     {
+      "name": "node_check",
+      "title": "node --check",
+      "description": "Syntax-check a JavaScript file without executing it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/node/syntax-ok.js",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "node",
+      "commandCandidates": [],
+      "argv": [
+        "--check",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH"
+      ],
+      "timeoutMs": 5000,
+      "maxOutputBytes": 65536,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "npm_test",
+      "title": "npm test",
+      "description": "Run npm test for a reviewed package directory.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "type": "string",
+            "default": "examples/fixtures/npm",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "write",
+      "command": "npm",
+      "commandCandidates": [],
+      "argv": [
+        "--prefix",
+        "{{project}}",
+        "test",
+        "--silent"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME",
+        "CI",
+        "NO_COLOR"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 262144,
+      "pathInputs": [
+        "project"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "prettier_check",
+      "title": "prettier --check",
+      "description": "Check formatting for a reviewed path with Prettier.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "default": "examples/fixtures/format/good.json",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "prettier",
+      "commandCandidates": [
+        "tests/fixtures/bin/prettier"
+      ],
+      "argv": [
+        "--check",
+        "{{path}}"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME",
+        "NO_COLOR"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 262144,
+      "pathInputs": [
+        "path"
+      ],
+      "tests": 1
+    },
+    {
       "name": "pytest",
       "title": "pytest",
       "description": "Run pytest against a fixture test directory.",
@@ -405,6 +534,53 @@
       "maxOutputBytes": 65536,
       "pathInputs": [
         "path"
+      ],
+      "tests": 1
+    },
+    {
+      "name": "tsc_no_emit",
+      "title": "tsc --noEmit",
+      "description": "Type-check a TypeScript project without writing build output.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "type": "string",
+            "default": "examples/fixtures/typescript/tsconfig.json",
+            "x-agentport-path": true
+          }
+        }
+      },
+      "risk": "read",
+      "command": "tsc",
+      "commandCandidates": [
+        "tests/fixtures/bin/tsc"
+      ],
+      "argv": [
+        "--project",
+        "{{config}}",
+        "--pretty",
+        "false",
+        "--noEmit"
+      ],
+      "hasStdin": false,
+      "successExitCodes": [
+        0
+      ],
+      "cwdPolicy": {
+        "mode": "manifest",
+        "jail": true
+      },
+      "envAllowlist": [
+        "PATH",
+        "HOME",
+        "NO_COLOR"
+      ],
+      "timeoutMs": 30000,
+      "maxOutputBytes": 262144,
+      "pathInputs": [
+        "config"
       ],
       "tests": 1
     }

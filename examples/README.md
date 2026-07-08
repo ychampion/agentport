@@ -5,6 +5,10 @@ The root `.agentport.yaml` includes working examples for common developer tools:
 - `rg`
 - `fd`
 - `jq`
+- `node --check`
+- `npm test`
+- `tsc --noEmit`
+- `prettier --check`
 - `git status`
 - `git diff`
 - `pytest`
@@ -26,4 +30,4 @@ node dist/cli.js serve --stdio
 
 The repository also includes `.mcp.json` and `.codex/config.toml` so Claude Code and Codex can launch the built server from this checkout.
 
-`tests/fixtures/bin` contains small `fd` and `pytest` shims used only for deterministic local fixture tests when those tools are not installed. Real manifests can point at the normal `fd` and `pytest` binaries.
+`tests/fixtures/bin` contains small fallback shims used only for deterministic local fixture tests when optional tools are not installed. Real manifests can point at the normal binaries.

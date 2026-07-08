@@ -1,0 +1,53 @@
+name: Compatibility report
+description: Record a manual AgentPort compatibility check
+title: "[Compatibility]: "
+labels:
+  - compatibility
+body:
+  - type: markdown
+    attributes:
+      value: Record only redacted output. Do not include tokens, private manifests, private paths, or sensitive command output.
+  - type: input
+    id: agentport_version
+    attributes:
+      label: AgentPort version
+      description: Output from `agentport --version`.
+    validations:
+      required: true
+  - type: input
+    id: install_source
+    attributes:
+      label: Install source
+      description: npm package, npm tarball, source checkout, or npm link.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, Node version, npm version, shell.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      description: Claude Code, Codex, or another MCP client plus version.
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands run
+      description: Include `agentport init`, `agentport doctor`, config install, and client `/mcp` result.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result
+      description: What worked, what failed, and any caveats.
+    validations:
+      required: true

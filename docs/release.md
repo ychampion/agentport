@@ -12,6 +12,7 @@ AgentPort releases are npm-first. GitHub releases attach the packed tarball and 
 - GitHub private vulnerability reporting is enabled.
 
 Trusted publishing is preferred because it uses OIDC instead of a long-lived npm token.
+See [npm publishing setup](npm-publishing.md) for the exact trusted-publisher and token-fallback setup.
 
 ## Local Release Gate
 
@@ -71,3 +72,4 @@ agentport doctor
 ```
 
 Then test at least one MCP client from [agent setup](agent-setup.md).
+For the full evidence matrix, see [Compatibility proof](compatibility.md).

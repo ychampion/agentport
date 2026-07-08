@@ -25,6 +25,7 @@ AgentPort is pre-launch v0.1 software. The support goal for the first public rel
 - Broken MCP protocol behavior.
 - Safety boundary failures.
 - Concrete feature requests with expected behavior.
+- Manual compatibility reports for real MCP clients and operating systems.
 
 ## Bug Report Checklist
 
@@ -53,5 +54,6 @@ Maintainers should triage new issues with one label from each group:
 - Priority: `p0`, `p1`, `p2`, or `p3`.
 - Difficulty: `easy`, `medium`, or `hard`.
 - Surface: `cli`, `mcp`, `manifest`, `docs`, `release`, or `security`.
+- Compatibility: `compatibility` for verified client/OS reports.
 
 Public contributors may not be able to add labels directly. Maintainers should add missing labels during first triage.

@@ -150,6 +150,150 @@ tools:
           stdoutContains:
             - agentport
 
+  - name: node_check
+    title: node --check
+    description: Syntax-check a JavaScript file without executing it.
+    command: node
+    argv:
+      - --check
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          default: examples/fixtures/node/syntax-ok.js
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+    timeoutMs: 5000
+    maxOutputBytes: 65536
+    pathInputs:
+      - path
+    tests:
+      - name: syntax-checks JavaScript fixture
+        input: {}
+        expect:
+          exitCode: 0
+
+  - name: npm_test
+    title: npm test
+    description: Run npm test for a reviewed package directory.
+    command: npm
+    argv:
+      - --prefix
+      - "{{project}}"
+      - test
+      - --silent
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        project:
+          type: string
+          default: examples/fixtures/npm
+          x-agentport-path: true
+    risk: write
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+      - CI
+      - NO_COLOR
+    timeoutMs: 30000
+    maxOutputBytes: 262144
+    pathInputs:
+      - project
+    tests:
+      - name: runs npm fixture test script
+        input: {}
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - npm fixture passed
+
+  - name: tsc_no_emit
+    title: tsc --noEmit
+    description: Type-check a TypeScript project without writing build output.
+    command: tsc
+    commandCandidates:
+      - tests/fixtures/bin/tsc
+    argv:
+      - --project
+      - "{{config}}"
+      - --pretty
+      - "false"
+      - --noEmit
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        config:
+          type: string
+          default: examples/fixtures/typescript/tsconfig.json
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+      - NO_COLOR
+    timeoutMs: 30000
+    maxOutputBytes: 262144
+    pathInputs:
+      - config
+    tests:
+      - name: type-checks TypeScript fixture
+        input: {}
+        expect:
+          exitCode: 0
+
+  - name: prettier_check
+    title: prettier --check
+    description: Check formatting for a reviewed path with Prettier.
+    command: prettier
+    commandCandidates:
+      - tests/fixtures/bin/prettier
+    argv:
+      - --check
+      - "{{path}}"
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          default: examples/fixtures/format/good.json
+          x-agentport-path: true
+    risk: read
+    cwdPolicy:
+      mode: manifest
+      jail: true
+    envAllowlist:
+      - PATH
+      - HOME
+      - NO_COLOR
+    timeoutMs: 30000
+    maxOutputBytes: 262144
+    pathInputs:
+      - path
+    tests:
+      - name: checks formatted JSON fixture
+        input: {}
+        expect:
+          exitCode: 0
+          stdoutContains:
+            - All matched files use Prettier code style!
+
   - name: git_status
     title: git status
     description: Show short status for the current repository.

@@ -195,6 +195,10 @@ The root manifest includes wrappers for common developer tasks:
 - `rg`
 - `fd`
 - `jq`
+- `node --check`
+- `npm test`
+- `tsc --noEmit`
+- `prettier --check`
 - `git status`
 - `git diff`
 - `pytest`
@@ -264,8 +268,10 @@ See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for completed work and launch gaps,
 - [Safety model](./docs/safety.md)
 - [MCP server](./docs/mcp.md)
 - [Public beta gate](./docs/public-beta.md)
+- [Compatibility proof](./docs/compatibility.md)
 - [Testing](./docs/testing.md)
 - [Release checklist](./docs/release.md)
+- [npm publishing](./docs/npm-publishing.md)
 - [Support](./SUPPORT.md)
 
 ## Contributing

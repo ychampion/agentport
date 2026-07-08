@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (!args.includes("--project")) {
+  console.error("fixture tsc expects --project");
+  process.exit(2);
+}
+console.log("TypeScript fixture check passed");

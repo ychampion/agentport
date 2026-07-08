@@ -18,10 +18,10 @@ export default tseslint.config(
       "node_modules/**",
       "coverage/**",
       "examples/fixtures/cargo/target/**",
+      "examples/fixtures/**",
       "tests/tmp/**",
       "tests/fixtures/bin/**",
       "tests/smoke/**",
-      "examples/fixtures/bun/**",
       "eslint.config.js"
     ]
   },

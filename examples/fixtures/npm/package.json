@@ -1,0 +1,7 @@
+{
+  "name": "agentport-npm-fixture",
+  "private": true,
+  "scripts": {
+    "test": "node test.js"
+  }
+}

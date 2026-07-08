@@ -10,7 +10,7 @@ describe("manifest loading and validation", () => {
   it("loads the repository example manifest", async () => {
     const loaded = await loadManifest(path.resolve(".agentport.yaml"));
     expect(loaded.manifest.tools.map((tool) => tool.name)).toContain("rg");
-    expect(loaded.manifest.tools).toHaveLength(8);
+    expect(loaded.manifest.tools).toHaveLength(12);
   });
 
   it("rejects missing required tool fields", () => {

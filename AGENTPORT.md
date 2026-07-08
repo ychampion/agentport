@@ -214,6 +214,100 @@ Fixture tests:
 
 - extracts tool name
 
+### node_check
+
+Syntax-check a JavaScript file without executing it.
+
+- Command: `node --check {{path}}`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `5000ms`
+- Output cap: `65536 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/node/syntax-ok.js",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- syntax-checks JavaScript fixture
+
+### npm_test
+
+Run npm test for a reviewed package directory.
+
+- Command: `npm --prefix {{project}} test --silent`
+- Risk: `write`
+- Success exit codes: `0`
+- Timeout: `30000ms`
+- Output cap: `262144 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "type": "string",
+      "default": "examples/fixtures/npm",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- runs npm fixture test script
+
+### prettier_check
+
+Check formatting for a reviewed path with Prettier.
+
+- Command: `prettier --check {{path}}`
+- Command fallbacks: `tests/fixtures/bin/prettier`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `30000ms`
+- Output cap: `262144 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "type": "string",
+      "default": "examples/fixtures/format/good.json",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- checks formatted JSON fixture
+
 ### pytest
 
 Run pytest against a fixture test directory.
@@ -285,3 +379,35 @@ Input schema:
 Fixture tests:
 
 - finds AgentPort in fixture notes
+
+### tsc_no_emit
+
+Type-check a TypeScript project without writing build output.
+
+- Command: `tsc --project {{config}} --pretty false --noEmit`
+- Command fallbacks: `tests/fixtures/bin/tsc`
+- Risk: `read`
+- Success exit codes: `0`
+- Timeout: `30000ms`
+- Output cap: `262144 bytes`
+- cwd policy: `manifest`
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "config": {
+      "type": "string",
+      "default": "examples/fixtures/typescript/tsconfig.json",
+      "x-agentport-path": true
+    }
+  }
+}
+```
+
+Fixture tests:
+
+- type-checks TypeScript fixture

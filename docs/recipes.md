@@ -136,22 +136,117 @@ These snippets are starting points. Review risk, paths, env, output caps, and te
 
 ```yaml
 - name: npm_test
-  description: Run npm test.
+  description: Run npm test for a reviewed package directory.
   command: npm
-  argv: [test]
+  argv: [--prefix, "{{project}}", test, --silent]
   inputSchema:
     type: object
     additionalProperties: false
-    properties: {}
-  risk: read
+    properties:
+      project:
+        type: string
+        default: .
+        x-agentport-path: true
+  risk: write
   cwdPolicy:
     mode: manifest
     jail: true
   envAllowlist: [PATH, HOME, CI]
   timeoutMs: 60000
   maxOutputBytes: 524288
+  pathInputs: [project]
   tests:
     - name: npm test starts
+      input: {}
+      expect:
+        exitCode: 0
+```
+
+## Syntax-Check JavaScript
+
+```yaml
+- name: node_check
+  description: Syntax-check a JavaScript file without executing it.
+  command: node
+  argv: [--check, "{{path}}"]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      path:
+        type: string
+        default: src/index.js
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH]
+  timeoutMs: 5000
+  maxOutputBytes: 65536
+  pathInputs: [path]
+  tests:
+    - name: syntax check starts
+      input: {}
+      expect:
+        exitCode: 0
+```
+
+## Type-Check TypeScript
+
+```yaml
+- name: tsc_no_emit
+  description: Type-check a TypeScript project without writing build output.
+  command: tsc
+  argv: [--project, "{{config}}", --pretty, "false", --noEmit]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      config:
+        type: string
+        default: tsconfig.json
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH, HOME, NO_COLOR]
+  timeoutMs: 30000
+  maxOutputBytes: 262144
+  pathInputs: [config]
+  tests:
+    - name: typecheck starts
+      input: {}
+      expect:
+        exitCode: 0
+```
+
+## Check Formatting
+
+```yaml
+- name: prettier_check
+  description: Check formatting for a reviewed path with Prettier.
+  command: prettier
+  argv: [--check, "{{path}}"]
+  inputSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      path:
+        type: string
+        default: .
+        x-agentport-path: true
+  risk: read
+  cwdPolicy:
+    mode: manifest
+    jail: true
+  envAllowlist: [PATH, HOME, NO_COLOR]
+  timeoutMs: 30000
+  maxOutputBytes: 262144
+  pathInputs: [path]
+  tests:
+    - name: prettier check starts
       input: {}
       expect:
         exitCode: 0

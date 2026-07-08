@@ -40,7 +40,7 @@ describe("agentport CLI", () => {
   it("validates the repository manifest", async () => {
     const result = await runCli(["validate"]);
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("Validated 8 tools");
+    expect(result.stdout).toContain("Validated 12 tools");
   });
 
   it("validates the repository manifest as JSON", async () => {
@@ -141,7 +141,7 @@ describe("agentport CLI", () => {
   it("runs all manifest fixture tests", async () => {
     const result = await runCli(["test"]);
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("8/8 fixture tests passed");
+    expect(result.stdout).toContain("12/12 fixture tests passed");
   });
 
   it("runs all manifest fixture tests as JSON", async () => {
@@ -152,7 +152,7 @@ describe("agentport CLI", () => {
       results: Array<{ passed: boolean }>;
     };
     expect(parsed.ok).toBe(true);
-    expect(parsed.results).toHaveLength(8);
+    expect(parsed.results).toHaveLength(12);
     expect(parsed.results.every((item) => item.passed)).toBe(true);
   });
 

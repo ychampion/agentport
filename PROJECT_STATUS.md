@@ -47,6 +47,10 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
   - `rg`
   - `fd`
   - `jq`
+  - `node --check`
+  - `npm test`
+  - `tsc --noEmit`
+  - `prettier --check`
   - `git status`
   - `git diff`
   - `pytest`
@@ -63,12 +67,13 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 - GitHub Actions CI matrix for Node 20/22/24 on Linux plus Node 22 on macOS and Windows.
 - CodeQL workflow for TypeScript and GitHub Actions scanning.
 - Public support policy and release checklist.
+- Compatibility proof and npm publishing setup docs.
 - Unit, integration, example, safety, installer, catalog, and MCP tests.
 - GitHub issue templates, CI workflow, Dependabot, PR template, and community docs.
 
 ## Verification Snapshot
 
-The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 8 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
+The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 12 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
 
 ## Launch Gaps
 
