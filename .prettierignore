@@ -4,3 +4,5 @@ coverage
 examples/fixtures/cargo/target
 package-lock.json
 AGENTPORT.md
+schemas/agentport-manifest.schema.json
+.agentport/catalog.json

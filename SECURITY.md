@@ -4,7 +4,15 @@ AgentPort is pre-launch v0.1 software. Please do not use it as the only control 
 
 ## Reporting
 
-After public launch, security reports should be sent through GitHub private vulnerability reporting if enabled on the repository. Until then, open a private maintainer channel rather than filing public issues for vulnerabilities.
+Do not open public GitHub issues for vulnerabilities.
+
+After public launch, use GitHub private vulnerability reporting:
+
+```text
+https://github.com/ychampion/agentport/security/advisories/new
+```
+
+Until the repository is public and private vulnerability reporting is enabled, use a private maintainer channel instead.
 
 Please include:
 
@@ -17,6 +25,11 @@ Please include:
 ## Supported Versions
 
 No stable release line exists yet. The `main` branch is the only supported development target before v0.1 is tagged.
+
+After v0.1 is published, security fixes target:
+
+- the latest npm release;
+- the `main` branch.
 
 ## Security Boundaries
 

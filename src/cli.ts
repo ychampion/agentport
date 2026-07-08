@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { Command } from "commander";
 import { auditManifest, formatAudit } from "./audit.js";
@@ -17,6 +18,8 @@ import { formatTestResults, runToolTests } from "./tester.js";
 import type { RiskLabel } from "./types.js";
 
 const program = new Command();
+const require = createRequire(import.meta.url);
+const packageJson = require("../package.json") as { version: string };
 
 interface InitOptions {
   force?: boolean;
@@ -79,7 +82,7 @@ interface ServeOptions {
 program
   .name("agentport")
   .description("Make any CLI safe for AI agents.")
-  .version("0.1.0")
+  .version(packageJson.version)
   .option("-m, --manifest <path>", "Path to .agentport.yaml");
 
 program
@@ -118,7 +121,14 @@ program
     );
     loaded.manifest.tools.push(tool);
     await writeManifest(loaded.path, loaded.manifest);
+    const inferredFields = Object.keys(tool.inputSchema.properties ?? {});
     process.stdout.write(`Added tool ${name} to ${loaded.path}\n`);
+    if (inferredFields.length > 0) {
+      process.stdout.write(`Inferred input fields: ${inferredFields.join(", ")}\n`);
+    }
+    process.stdout.write(
+      "Next: review the manifest entry, add at least one fixture test, then run `agentport validate`, `agentport test`, and `agentport doctor`.\n"
+    );
   });
 
 program
@@ -310,7 +320,11 @@ try {
     process.stderr.write(`${error.code}: ${error.message}\n`);
     process.exit(error.exitCode);
   }
-  if ((error as { code?: string }).code === "commander.helpDisplayed") {
+  if (
+    ["commander.helpDisplayed", "commander.version"].includes(
+      (error as { code?: string }).code ?? ""
+    )
+  ) {
     process.exit(0);
   }
   if ((error as { exitCode?: number; message?: string }).message) {

@@ -103,3 +103,13 @@ agentport doctor
 ```
 
 It confirms the manifest loads, audit has no errors, and each wrapped command resolves locally.
+
+## Compatibility Smoke
+
+Run the automated committed-config check:
+
+```bash
+npm run smoke:client-config
+```
+
+This does not replace opening Claude Code or Codex manually, but it verifies that the checked-in config files launch AgentPort and expose tools, resources, prompts, and a callable wrapper.

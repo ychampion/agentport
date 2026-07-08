@@ -56,21 +56,29 @@ AgentPort is launch-ready as a private pre-release v0.1 repository. It is not pu
 - Generated JSON schema and machine-readable catalog.
 - Project `.mcp.json` for Claude Code and `.codex/config.toml` for Codex.
 - Local doctor report for manifest, audit, and binary availability checks.
+- Self-hosted Node 22 Linux container public-beta gate.
+- Package install smoke test from an npm tarball into a fresh project.
+- Automated committed-config smoke for Claude Code and Codex MCP entries.
+- Tag-based GitHub Actions release workflow for npm provenance publishing and GitHub release artifacts.
+- GitHub Actions CI matrix for Node 20/22/24 on Linux plus Node 22 on macOS and Windows.
+- CodeQL workflow for TypeScript and GitHub Actions scanning.
+- Public support policy and release checklist.
 - Unit, integration, example, safety, installer, catalog, and MCP tests.
 - GitHub issue templates, CI workflow, Dependabot, PR template, and community docs.
 
 ## Verification Snapshot
 
-The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 8 manifest fixture tests and a standalone MCP stdio smoke test.
+The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 8 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
 
 ## Launch Gaps
 
 - Package has not been published to npm.
 - GitHub release has not been created.
 - Repository visibility remains private until the owner changes it.
-- MCP compatibility has been smoke-tested locally, but not across a broad client matrix.
+- npm trusted publishing or an `NPM_TOKEN` secret still needs owner setup before tag publishing can succeed.
+- MCP compatibility has automated stdio/config smoke coverage, but manual Claude Code and Codex client checks should be recorded before public launch.
 - No external security review has been completed.
-- Windows/macOS behavior has not been validated in CI yet.
+- Windows/macOS behavior has CI coverage configured, but it has not been observed on GitHub-hosted runners yet.
 
 ## Public-Clean Review
 

@@ -14,7 +14,9 @@
 - [ ] `npm test`
 - [ ] `npm run test:examples`
 - [ ] `npm run smoke:mcp`
+- [ ] `npm run smoke:client-config`
 - [ ] `npm run audit`
+- [ ] `npm run release:check` when package, release, MCP config, or public docs changed
 
 ## Notes
 

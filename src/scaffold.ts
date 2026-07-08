@@ -76,20 +76,54 @@ export function buildToolDefinition(options: {
   argv?: string[];
   risk?: RiskLabel;
 }): AgentPortManifest["tools"][number] {
+  const fields = collectTemplateFields(options.argv ?? []);
+  const pathInputs = fields.filter(isPathLikeField);
   return {
     name: options.name,
     description: options.description ?? `Run ${options.command} through AgentPort.`,
     command: options.command,
     argv: options.argv ?? [],
     successExitCodes: [0],
-    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      ...(fields.length > 0 ? { required: fields } : {}),
+      properties: Object.fromEntries(
+        fields.map((field) => [
+          field,
+          {
+            type: "string",
+            ...(isPathLikeField(field) ? { "x-agentport-path": true } : {})
+          }
+        ])
+      )
+    },
     risk: options.risk ?? "read",
     cwdPolicy: { mode: "manifest", jail: true },
     envAllowlist: ["PATH"],
     timeoutMs: 10_000,
     maxOutputBytes: 1_048_576,
+    ...(pathInputs.length > 0 ? { pathInputs } : {}),
     tests: []
   };
+}
+
+function collectTemplateFields(argv: string[]): string[] {
+  const fields = new Set<string>();
+  const pattern = /{{\s*([a-zA-Z0-9_-]+)\s*}}/g;
+  for (const segment of argv) {
+    for (const match of segment.matchAll(pattern)) {
+      const field = match[1];
+      if (field !== undefined) {
+        fields.add(field);
+      }
+    }
+  }
+  return [...fields].sort();
+}
+
+function isPathLikeField(field: string): boolean {
+  return /(^|_|-)(cwd|dir|directory|file|path|paths|manifestPath)$/i.test(field);
 }
 
 async function exists(filePath: string): Promise<boolean> {

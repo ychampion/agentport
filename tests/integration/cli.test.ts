@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { load as loadYaml } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../helpers.js";
 
 const root = process.cwd();
+const tsxLoader = path.join(root, "node_modules", "tsx", "dist", "loader.mjs");
 
 interface CliResult {
   code: number | null;
@@ -16,7 +18,7 @@ function runCli(args: string[], cwd = root): Promise<CliResult> {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
-      ["--import", "tsx", path.join(root, "src/cli.ts"), ...args],
+      ["--import", tsxLoader, path.join(root, "src/cli.ts"), ...args],
       {
         cwd,
         env: process.env
@@ -180,6 +182,37 @@ describe("agentport CLI", () => {
     expect(await fs.readFile(path.join(dir, ".agentport.yaml"), "utf8")).toContain("node_version");
   });
 
+  it("infers input schema fields from add argv templates", async () => {
+    const dir = await makeTempDir("cli-add-infer");
+    expect((await runCli(["init"], dir)).code).toBe(0);
+    const result = await runCli(
+      [
+        "add",
+        "search",
+        "--command",
+        "rg",
+        "--arg={{query}}",
+        "--arg={{path}}",
+        "--description",
+        "Search files"
+      ],
+      dir
+    );
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("Inferred input fields: path, query");
+    const manifest = loadYaml(await fs.readFile(path.join(dir, ".agentport.yaml"), "utf8")) as {
+      tools: Array<{
+        name: string;
+        inputSchema: { required?: string[]; properties: Record<string, unknown> };
+        pathInputs?: string[];
+      }>;
+    };
+    const tool = manifest.tools.find((item) => item.name === "search");
+    expect(tool?.inputSchema.required).toEqual(["path", "query"]);
+    expect(Object.keys(tool?.inputSchema.properties ?? {}).sort()).toEqual(["path", "query"]);
+    expect(tool?.pathInputs).toEqual(["path"]);
+  });
+
   it("fails cleanly for missing tools", async () => {
     const result = await runCli(["run", "does_not_exist", "--json", "{}"]);
     expect(result.code).not.toBe(0);
@@ -190,5 +223,14 @@ describe("agentport CLI", () => {
     const result = await runCli(["--help"]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("Make any CLI safe");
+  });
+
+  it("prints the package version", async () => {
+    const packageJson = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")) as {
+      version: string;
+    };
+    const result = await runCli(["--version"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout.trim()).toBe(packageJson.version);
   });
 });

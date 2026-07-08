@@ -2,6 +2,8 @@
 
 AgentPort uses `.agentport.yaml` as the source of truth for CLI wrappers.
 
+For copy-paste examples, see [Wrapper recipes](./recipes.md).
+
 ## Top-Level Fields
 
 - `version`: Manifest version. Current value is `1`.

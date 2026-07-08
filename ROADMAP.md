@@ -5,10 +5,10 @@ AgentPort v0.1 focuses on a complete local developer loop: manifests, safe execu
 ## Before Public Launch
 
 - Review manifest naming and field ergonomics with early users.
-- Add more real-world wrappers from common developer workflows.
-- Exercise the MCP server against more clients beyond local protocol smoke tests.
-- Decide package publishing flow and provenance requirements.
-- Add release automation after repository visibility changes.
+- Run the self-hosted Node 22 Linux public-beta gate.
+- Record manual Claude Code and Codex client checks.
+- Configure npm trusted publishing or `NPM_TOKEN` for `.github/workflows/release.yml`.
+- Publish the first npm package and create the first GitHub release after repository visibility changes.
 
 ## Near-Term
 
@@ -16,7 +16,7 @@ AgentPort v0.1 focuses on a complete local developer loop: manifests, safe execu
 - Optional policy packs for common risk profiles.
 - Cross-platform fixture strategy for Windows and macOS.
 - Better golden-output diff reporting.
-- Package publishing and release provenance once the repository is public.
+- Release-notes polish after the first public release.
 
 ## Later
 

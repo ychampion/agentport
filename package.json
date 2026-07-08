@@ -13,6 +13,10 @@
     "url": "https://github.com/ychampion/agentport/issues"
   },
   "homepage": "https://github.com/ychampion/agentport#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -40,6 +44,8 @@
   },
   "scripts": {
     "clean": "rm -rf dist coverage",
+    "prepack": "npm run build && npm run schema:generate",
+    "prepublishOnly": "npm run release:check",
     "build": "tsc -p tsconfig.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -50,12 +56,20 @@
     "test:integration": "vitest run tests/integration",
     "test:examples": "vitest run tests/examples && node dist/cli.js test",
     "smoke:mcp": "node tests/smoke/mcp-stdio-smoke.mjs",
+    "smoke:client-config": "node tests/smoke/client-config-smoke.mjs",
+    "smoke:package": "node tests/smoke/package-install-smoke.mjs",
+    "smoke:public-clean": "node tests/smoke/public-clean-scan.mjs",
     "docs:generate": "node dist/cli.js docs",
     "schema:generate": "node dist/cli.js schema -o schemas/agentport-manifest.schema.json",
     "catalog:generate": "node dist/cli.js catalog -o .agentport/catalog.json",
+    "generated:check": "npm run docs:generate && npm run schema:generate && npm run catalog:generate && git diff --exit-code -- AGENTPORT.md schemas/agentport-manifest.schema.json .agentport/catalog.json",
     "doctor": "node dist/cli.js doctor",
     "audit": "node dist/cli.js audit",
-    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run docs:generate && npm run schema:generate && npm run catalog:generate && npm run audit && npm run doctor"
+    "pack:dry-run": "npm pack --dry-run",
+    "release:check": "npm run ci:local && npm run pack:dry-run && npm run smoke:package",
+    "public-beta:check": "bash scripts/public-beta-ci.sh",
+    "public-beta:container": "bash scripts/public-beta-container.sh",
+    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run smoke:client-config && npm run generated:check && npm run audit && npm run doctor && npm run smoke:public-clean"
   },
   "dependencies": {
     "ajv": "^8.20.0",

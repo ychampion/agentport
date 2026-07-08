@@ -23,6 +23,29 @@ AI coding agents are useful, but raw terminal access is broad. AgentPort gives y
 - Keep paths inside your project unless you explicitly change that policy.
 - Test the wrapper before an agent ever sees it.
 
+## Install
+
+Current status: AgentPort has not been published to npm yet.
+
+Until the first public release, use it from a checkout:
+
+```bash
+git clone https://github.com/ychampion/agentport.git
+cd agentport
+npm install
+npm run build
+node dist/cli.js --help
+```
+
+After the npm package is published:
+
+```bash
+npm install -g agentport
+agentport --help
+agentport init
+agentport doctor
+```
+
 ## Try It Locally
 
 From this repo:
@@ -49,6 +72,18 @@ Run the full local check before opening a PR:
 
 ```bash
 npm run ci:local
+```
+
+Run the full release gate before publishing:
+
+```bash
+npm run release:check
+```
+
+Run the public-beta gate in a clean Node 22 Linux container:
+
+```bash
+npm run public-beta:container
 ```
 
 ## Give The Tools To Claude Code
@@ -183,6 +218,8 @@ agentport catalog -o .agentport/catalog.json
 agentport install claude-code
 agentport install codex
 agentport serve --stdio
+npm run release:check
+npm run public-beta:container
 ```
 
 ## What AgentPort Checks
@@ -215,7 +252,7 @@ The MCP server also exposes manifest, catalog, and generated docs resources.
 
 ## Status
 
-AgentPort is pre-launch v0.1 software. The repo is structured for open-source release, but it has not been published to npm and no GitHub release exists yet.
+AgentPort is pre-launch v0.1 software. The repo is structured for open-source release and includes release guardrails, package smoke tests, and a tag-based npm/GitHub release workflow. It has not been published to npm yet and no GitHub release exists yet.
 
 See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for completed work and launch gaps, and [ROADMAP.md](./ROADMAP.md) for planned next steps.
 
@@ -223,9 +260,13 @@ See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for completed work and launch gaps,
 
 - [Agent setup](./docs/agent-setup.md)
 - [Manifest reference](./docs/manifest.md)
+- [Wrapper recipes](./docs/recipes.md)
 - [Safety model](./docs/safety.md)
 - [MCP server](./docs/mcp.md)
+- [Public beta gate](./docs/public-beta.md)
 - [Testing](./docs/testing.md)
+- [Release checklist](./docs/release.md)
+- [Support](./SUPPORT.md)
 
 ## Contributing
 

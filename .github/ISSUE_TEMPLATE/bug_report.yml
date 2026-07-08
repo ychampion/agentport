@@ -37,7 +37,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version or commit
+      label: AgentPort version or commit
+      description: Output from `agentport --version`, npm package version, or commit SHA.
     validations:
       required: true
   - type: textarea
@@ -46,3 +47,14 @@ body:
       label: Environment
       description: OS, Node version, package manager, and relevant CLI versions.
       render: text
+  - type: textarea
+    id: checks
+    attributes:
+      label: Local checks
+      description: Output from `agentport validate`, `agentport audit`, and `agentport doctor` when relevant.
+      render: shell
+  - type: input
+    id: mcp_client
+    attributes:
+      label: MCP client
+      description: Client and version when the issue involves Codex, Claude Code, or another MCP client.
