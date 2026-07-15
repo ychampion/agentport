@@ -81,7 +81,7 @@ interface ServeOptions {
 
 program
   .name("agentport")
-  .description("Make any CLI safe for AI agents.")
+  .description("Expose reviewed CLI commands to AI agents through constrained wrappers.")
   .version(packageJson.version)
   .option("-m, --manifest <path>", "Path to .agentport.yaml");
 
@@ -93,7 +93,7 @@ program
     const created = await initProject(process.cwd(), Boolean(options.force));
     process.stdout.write(
       created.length > 0
-        ? `Created:\n${created.map((item) => `- ${item}`).join("\n")}\n`
+        ? `Created:\n${created.map((item) => `- ${displayPath(item)}`).join("\n")}\n`
         : "AgentPort scaffold already exists.\n"
     );
   });
@@ -122,7 +122,7 @@ program
     loaded.manifest.tools.push(tool);
     await writeManifest(loaded.path, loaded.manifest);
     const inferredFields = Object.keys(tool.inputSchema.properties ?? {});
-    process.stdout.write(`Added tool ${name} to ${loaded.path}\n`);
+    process.stdout.write(`Added tool ${name} to ${displayPath(loaded.path)}\n`);
     if (inferredFields.length > 0) {
       process.stdout.write(`Inferred input fields: ${inferredFields.join(", ")}\n`);
     }
@@ -142,7 +142,7 @@ program
         `${JSON.stringify(
           {
             ok: true,
-            path: loaded.path,
+            path: displayPath(loaded.path),
             name: loaded.manifest.name,
             tools: loaded.manifest.tools.map((tool) => tool.name).sort()
           },
@@ -151,7 +151,9 @@ program
         )}\n`
       );
     } else {
-      process.stdout.write(`Validated ${loaded.manifest.tools.length} tools in ${loaded.path}\n`);
+      process.stdout.write(
+        `Validated ${loaded.manifest.tools.length} tools in ${displayPath(loaded.path)}\n`
+      );
     }
   });
 
@@ -168,11 +170,11 @@ program
     const input = await readJsonInput(options);
     const result = await executeTool(loaded, tool, { input, allowRisks: options.allowRisk });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-    if (result.timedOut || result.outputTruncated) {
-      process.exitCode = 1;
-    } else if (typeof result.exitCode === "number") {
-      process.exitCode = result.exitCode;
-    }
+    process.exitCode = result.ok
+      ? 0
+      : typeof result.exitCode === "number" && result.exitCode !== 0
+        ? result.exitCode
+        : 1;
   });
 
 program
@@ -217,7 +219,7 @@ program
   .action(async (options: DocsOptions) => {
     const loaded = await loadManifest(globalManifestPath());
     const output = await writeDocs(loaded, options.output);
-    process.stdout.write(`Generated ${output}\n`);
+    process.stdout.write(`Generated ${displayPath(output)}\n`);
   });
 
 program
@@ -230,7 +232,7 @@ program
       const destination = path.resolve(process.cwd(), options.output);
       await fs.mkdir(path.dirname(destination), { recursive: true });
       await fs.writeFile(destination, content, "utf8");
-      process.stdout.write(`Generated ${destination}\n`);
+      process.stdout.write(`Generated ${displayPath(destination)}\n`);
     } else {
       process.stdout.write(content);
     }
@@ -244,7 +246,7 @@ program
     const loaded = await loadManifest(globalManifestPath());
     if (options.output) {
       const output = await writeCatalog(loaded, options.output);
-      process.stdout.write(`Generated ${output}\n`);
+      process.stdout.write(`Generated ${displayPath(output)}\n`);
     } else {
       process.stdout.write(`${JSON.stringify(buildCatalog(loaded), null, 2)}\n`);
     }
@@ -292,9 +294,9 @@ program
     });
     for (const result of results) {
       if (options.dryRun) {
-        process.stdout.write(`# ${result.target}: ${result.path}\n${result.content}`);
+        process.stdout.write(`# ${result.target}: ${displayPath(result.path)}\n${result.content}`);
       } else {
-        process.stdout.write(`Generated ${result.path}\n`);
+        process.stdout.write(`Generated ${displayPath(result.path)}\n`);
       }
     }
   });
@@ -347,12 +349,40 @@ async function readJsonInput(options: RunOptions): Promise<Record<string, unknow
     throw new Error("Use either --json or --input-file, not both");
   }
   if (options.inputFile) {
-    return JSON.parse(
-      await fs.readFile(path.resolve(process.cwd(), options.inputFile), "utf8")
-    ) as Record<string, unknown>;
+    const content = await fs.readFile(path.resolve(process.cwd(), options.inputFile), "utf8");
+    if (Buffer.byteLength(content) > 1024 * 1024) {
+      throw new Error("Input JSON file exceeds the 1 MiB v0.1 limit");
+    }
+    return requireJsonObject(parseJsonInput(content));
   }
   if (options.json) {
-    return JSON.parse(options.json) as Record<string, unknown>;
+    return requireJsonObject(parseJsonInput(options.json));
   }
   return {};
+}
+
+function parseJsonInput(value: string): unknown {
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    throw new Error("Tool input JSON is malformed");
+  }
+}
+
+function requireJsonObject(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Tool input must be a JSON object");
+  }
+  return value as Record<string, unknown>;
+}
+
+function displayPath(filePath: string): string {
+  const relative = path.relative(process.cwd(), filePath);
+  if (relative === "") {
+    return ".";
+  }
+  if (!relative.startsWith("..") && !path.isAbsolute(relative)) {
+    return relative;
+  }
+  return path.basename(filePath);
 }

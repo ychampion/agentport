@@ -31,8 +31,9 @@ export async function resolveCommand(
     if (!dir) {
       continue;
     }
+    const searchDir = path.isAbsolute(dir) ? dir : path.resolve(options.cwd ?? process.cwd(), dir);
     for (const extension of extensions) {
-      const candidate = path.join(dir, `${command}${extension}`);
+      const candidate = path.join(searchDir, `${command}${extension}`);
       if (await isExecutable(candidate)) {
         return candidate;
       }
@@ -68,7 +69,8 @@ function executableExtensions(options: ResolveCommandOptions): string[] {
 async function isExecutable(filePath: string): Promise<boolean> {
   try {
     await fs.access(filePath, constants.X_OK);
-    return true;
+    const stats = await fs.stat(filePath);
+    return stats.isFile();
   } catch {
     return false;
   }

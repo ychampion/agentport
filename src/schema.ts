@@ -98,6 +98,8 @@ export const manifestSchema = {
           maxOutputBytes: { type: "number", minimum: 1 },
           successExitCodes: {
             type: "array",
+            minItems: 1,
+            uniqueItems: true,
             items: { type: "number", minimum: 0, maximum: 255 },
             nullable: true
           },
@@ -113,7 +115,7 @@ export const manifestSchema = {
             }
           },
           pathInputs: { type: "array", items: { type: "string" }, nullable: true },
-          shell: { type: "boolean", nullable: true },
+          shell: { type: "boolean", const: false, nullable: true },
           tests: {
             type: "array",
             items: {

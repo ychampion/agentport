@@ -39,6 +39,46 @@ describe("safe executor", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("force-kills commands that ignore graceful timeout termination", async () => {
+    const dir = await makeTempDir("timeout-force");
+    const tool = makeTool({
+      argv: ["-e", "process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)"],
+      timeoutMs: 25
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool);
+    expect(result.timedOut).toBe(true);
+    expect(result.ok).toBe(false);
+    expect(result.durationMs).toBeLessThan(2000);
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "kills descendants in the timed-out process group",
+    async () => {
+      const dir = await makeTempDir("timeout-tree");
+      const marker = path.join(dir, "descendant-marker");
+      const childScript = `setTimeout(()=>require('node:fs').writeFileSync(${JSON.stringify(marker)},'alive'),350)`;
+      const parentScript = `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(
+        childScript
+      )}],{stdio:'ignore'}); setInterval(()=>{},1000)`;
+      const tool = makeTool({ argv: ["-e", parentScript], timeoutMs: 50 });
+      const result = await executeTool(loadedWithTool(dir, tool), tool);
+      expect(result.timedOut).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await expect(fs.access(marker)).rejects.toThrow();
+    }
+  );
+
+  it("cancels an in-progress command through AbortSignal", async () => {
+    const dir = await makeTempDir("cancel");
+    const controller = new AbortController();
+    const tool = makeTool({ argv: ["-e", "setInterval(()=>{},1000)"], timeoutMs: 5000 });
+    const pending = executeTool(loadedWithTool(dir, tool), tool, { signal: controller.signal });
+    setTimeout(() => controller.abort(), 25);
+    const result = await pending;
+    expect(result.cancelled).toBe(true);
+    expect(result.ok).toBe(false);
+  });
+
   it("caps excessive output", async () => {
     const dir = await makeTempDir("output-cap");
     const tool = makeTool({
@@ -48,7 +88,39 @@ describe("safe executor", () => {
     const result = await executeTool(loadedWithTool(dir, tool), tool);
     expect(result.outputTruncated).toBe(true);
     expect(result.ok).toBe(false);
-    expect(result.stdout.length).toBeLessThanOrEqual(128);
+    expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(128);
+  });
+
+  it("treats maxOutputBytes as a total byte cap and distinguishes exact from one-over", async () => {
+    const dir = await makeTempDir("output-byte-cap");
+    const exact = makeTool({
+      argv: ["-e", "process.stdout.write('1234'); process.stderr.write('5678')"],
+      maxOutputBytes: 8
+    });
+    const exactResult = await executeTool(loadedWithTool(dir, exact), exact);
+    expect(exactResult.outputTruncated).toBe(false);
+    expect(Buffer.byteLength(exactResult.stdout) + Buffer.byteLength(exactResult.stderr)).toBe(8);
+
+    const over = makeTool({
+      argv: ["-e", "process.stdout.write('1234'); process.stderr.write('56789')"],
+      maxOutputBytes: 8
+    });
+    const overResult = await executeTool(loadedWithTool(dir, over), over);
+    expect(overResult.outputTruncated).toBe(true);
+    expect(
+      Buffer.byteLength(overResult.stdout) + Buffer.byteLength(overResult.stderr)
+    ).toBeLessThanOrEqual(8);
+  });
+
+  it("caps multibyte UTF-8 output in bytes", async () => {
+    const dir = await makeTempDir("output-unicode-cap");
+    const tool = makeTool({
+      argv: ["-e", "process.stdout.write('😀'.repeat(100000))"],
+      maxOutputBytes: 9
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool);
+    expect(result.outputTruncated).toBe(true);
+    expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(11);
   });
 
   it("treats configured success exit codes as ok", async () => {
@@ -82,7 +154,9 @@ describe("safe executor", () => {
   it("reports missing binaries clearly", async () => {
     const dir = await makeTempDir("missing-bin");
     const tool = makeTool({ command: "definitely-not-agentport-binary" });
-    await expect(executeTool(loadedWithTool(dir, tool), tool)).rejects.toThrow(/spawn/);
+    await expect(executeTool(loadedWithTool(dir, tool), tool)).rejects.toThrow(
+      /No executable command candidate/
+    );
   });
 
   it("uses the first executable command candidate when the primary command is missing", async () => {
@@ -94,8 +168,30 @@ describe("safe executor", () => {
     });
     const result = await executeTool(loadedWithTool(dir, tool), tool);
     expect(result.ok).toBe(true);
-    expect(result.command).toBe(process.execPath);
+    expect(result.command).toBe(path.basename(process.execPath));
     expect(result.stdout).toContain("candidate-ok");
+  });
+
+  it("resolves named commands from the exact allowlisted child PATH", async () => {
+    if (process.platform === "win32") {
+      return;
+    }
+    const dir = await makeTempDir("path-resolution");
+    const bin = path.join(dir, "bin");
+    await fs.mkdir(bin, { recursive: true });
+    const executable = path.join(bin, "agentport-path-tool");
+    await fs.writeFile(executable, "#!/bin/sh\nprintf exact-child-path", "utf8");
+    await fs.chmod(executable, 0o755);
+    const tool = makeTool({
+      command: "agentport-path-tool",
+      argv: [],
+      envAllowlist: ["PATH"]
+    });
+    const result = await executeTool(loadedWithTool(dir, tool), tool, {
+      extraEnv: { PATH: bin }
+    });
+    expect(result.ok).toBe(true);
+    expect(result.stdout).toBe("exact-child-path");
   });
 
   it("blocks non-allowlisted environment variables", async () => {
@@ -140,6 +236,20 @@ describe("safe executor", () => {
     expect(result.stdout + result.stderr).toContain("[REDACTED]");
   });
 
+  it("does not reflect raw argv values or private absolute cwd paths", async () => {
+    const dir = await makeTempDir("invocation-summary");
+    const secret = "argv-secret-value";
+    const result = await executeTool(loadedWithTool(dir), makeTool(), {
+      input: { message: secret }
+    });
+    expect(
+      JSON.stringify({ command: result.command, argv: result.argv, cwd: result.cwd })
+    ).not.toContain(secret);
+    expect(result.argv).toEqual(["[3 argv value(s) omitted]"]);
+    expect(result.cwd).toBe(".");
+    expect(result.command).not.toContain(dir);
+  });
+
   it("does not run shell injection payloads in argv values", async () => {
     const dir = await makeTempDir("injection");
     const marker = path.join(dir, "pwned");
@@ -150,12 +260,37 @@ describe("safe executor", () => {
     await expect(fs.access(marker)).rejects.toThrow();
   });
 
-  it("rejects shell metacharacters in command names unless shell mode is explicit", async () => {
+  it("rejects shell metacharacters in command names", async () => {
     const dir = await makeTempDir("command-metachar");
     const tool = makeTool({ command: "echo;touch" });
     await expect(executeTool(loadedWithTool(dir, tool), tool)).rejects.toThrow(
-      /shell mode is disabled/
+      /disabled metacharacters/
     );
+  });
+
+  it("rejects shell mode even when a manifest attempts to opt in", async () => {
+    const dir = await makeTempDir("shell-disabled");
+    const tool = makeTool({ shell: true });
+    await expect(executeTool(loadedWithTool(dir, tool), tool)).rejects.toThrow(
+      /not supported in AgentPort v0.1/
+    );
+  });
+
+  it("rejects CLI option injection through exact path placeholders", async () => {
+    const dir = await makeTempDir("option-injection");
+    const tool = makeTool({
+      argv: ["-e", "console.log(process.argv.slice(1))", "{{path}}"],
+      pathInputs: ["path"],
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["path"],
+        properties: { path: { type: "string", "x-agentport-path": true } }
+      }
+    });
+    await expect(
+      executeTool(loadedWithTool(dir, tool), tool, { input: { path: "--help" } })
+    ).rejects.toThrow(/begins with '-'/);
   });
 
   it("rejects path inputs that escape the manifest jail", async () => {

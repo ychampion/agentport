@@ -6,6 +6,9 @@ let lines = 10;
 if (args[0] === "-n") {
   lines = Number(args.shift() && args.shift());
 }
+if (args[0] === "--") {
+  args.shift();
+}
 const file = args[0];
 if (!file) {
   console.error("usage: head -n <lines> <file>");

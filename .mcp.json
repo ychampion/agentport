@@ -3,7 +3,16 @@
     "agentport": {
       "type": "stdio",
       "command": "node",
-      "args": ["dist/cli.js", "--manifest", ".agentport.yaml", "serve", "--stdio"]
+      "args": [
+        "${CLAUDE_PROJECT_DIR}/dist/cli.js",
+        "--manifest",
+        ".agentport.yaml",
+        "serve",
+        "--stdio"
+      ],
+      "env": {
+        "AGENTPORT_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
     }
   }
 }

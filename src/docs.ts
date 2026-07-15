@@ -11,12 +11,20 @@ export function renderDocs(loaded: LoadedManifest): string {
   lines.push("");
   lines.push("## Safety Model");
   lines.push("");
-  lines.push("- Commands run as argv arrays by default, without shell interpolation.");
+  lines.push("- Commands run as argv arrays; shell execution is disabled in v0.1.");
   lines.push("- Inputs are validated against each tool input schema before execution.");
-  lines.push("- cwd policies are jailed to the manifest directory unless explicitly changed.");
+  lines.push(
+    "- Input-derived argv values beginning with `-` are rejected before a fixed `--` delimiter unless the reviewed schema explicitly opts in."
+  );
+  lines.push(
+    "- Jailed cwd and path inputs reject lexical escapes and existing symlink/junction components."
+  );
   lines.push("- Environment variables are passed only when allowlisted.");
   lines.push(
-    "- Output is capped, timeouts kill long-running processes, and configured secrets are redacted."
+    "- Total captured output is byte-capped, timeouts terminate process trees, and configured secrets are redacted."
+  );
+  lines.push(
+    "- AgentPort is a policy constraint, not an OS sandbox; wrapped binaries keep the current user's permissions."
   );
   lines.push("");
   lines.push("## Tools");
@@ -33,7 +41,7 @@ export function renderDocs(loaded: LoadedManifest): string {
     lines.push(`- Risk: \`${tool.risk}\``);
     lines.push(`- Success exit codes: \`${(tool.successExitCodes ?? [0]).join(", ")}\``);
     lines.push(`- Timeout: \`${tool.timeoutMs}ms\``);
-    lines.push(`- Output cap: \`${tool.maxOutputBytes} bytes\``);
+    lines.push(`- Total output cap: \`${tool.maxOutputBytes} bytes\``);
     lines.push(
       `- cwd policy: \`${tool.cwdPolicy.mode}\`${tool.cwdPolicy.jail === false ? " (jail disabled)" : ""}`
     );

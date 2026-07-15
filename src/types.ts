@@ -17,6 +17,7 @@ export interface JsonSchema {
   maxLength?: number;
   pattern?: string;
   "x-agentport-path"?: boolean;
+  "x-agentport-allow-leading-hyphen"?: boolean;
 }
 
 export interface CwdPolicy {
@@ -110,5 +111,6 @@ export interface RunResult {
   stderr: string;
   timedOut: boolean;
   outputTruncated: boolean;
+  cancelled: boolean;
   durationMs: number;
 }

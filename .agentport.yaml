@@ -253,6 +253,7 @@ tools:
     argv:
       - -n
       - "{{lines}}"
+      - --
       - "{{path}}"
     inputSchema:
       type: object

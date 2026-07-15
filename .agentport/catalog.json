@@ -4,7 +4,8 @@
   "manifestPath": ".agentport.yaml",
   "mcp": {
     "serverName": "agentport",
-    "protocolVersion": "2025-06-18",
+    "protocolVersion": "2025-11-25",
+    "serverVersion": "0.1.0",
     "command": "agentport",
     "args": [
       "--manifest",
@@ -28,13 +29,15 @@
     ],
     "executionControls": [
       "argv-array execution by default",
+      "shell execution disabled",
       "input schema validation",
-      "cwd and path jail checks",
+      "leading-hyphen placeholder guard",
+      "symlink-aware cwd and path jail checks",
       "environment allowlist",
-      "timeout kill",
-      "stdout/stderr output caps",
+      "process-tree timeout and cancellation",
+      "total captured-output byte cap",
       "secret redaction",
-      "explicit destructive-risk opt-in"
+      "explicit destructive-risk opt-in for CLI execution"
     ]
   },
   "tools": [
@@ -672,6 +675,7 @@
       "argv": [
         "-n",
         "{{lines}}",
+        "--",
         "{{path}}"
       ],
       "hasStdin": false,

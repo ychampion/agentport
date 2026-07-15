@@ -1,3 +1,4 @@
+import path from "node:path";
 import { auditManifest, type AuditIssue } from "./audit.js";
 import { resolveFirstCommand } from "./command.js";
 import type { LoadedManifest } from "./types.js";
@@ -22,7 +23,7 @@ export async function runDoctor(loaded: LoadedManifest): Promise<DoctorReport> {
     {
       name: "manifest",
       ok: true,
-      message: `Loaded ${loaded.manifest.tools.length} tools from ${loaded.path}`
+      message: `Loaded ${loaded.manifest.tools.length} tools from ${path.basename(loaded.path)}`
     },
     {
       name: "audit",
@@ -36,7 +37,8 @@ export async function runDoctor(loaded: LoadedManifest): Promise<DoctorReport> {
 
   for (const tool of loaded.manifest.tools) {
     const resolved = await resolveFirstCommand([tool.command, ...(tool.commandCandidates ?? [])], {
-      cwd: loaded.dir
+      cwd: loaded.dir,
+      pathValue: tool.envAllowlist.includes("PATH") ? (process.env.PATH ?? "") : ""
     });
     checks.push({
       name: `binary:${tool.name}`,
@@ -44,13 +46,13 @@ export async function runDoctor(loaded: LoadedManifest): Promise<DoctorReport> {
       message:
         resolved === undefined
           ? `No command candidate found: ${[tool.command, ...(tool.commandCandidates ?? [])].join(", ")}`
-          : `${tool.command} resolves to ${resolved}`
+          : `${tool.command} resolves to ${path.basename(resolved)}`
     });
   }
 
   return {
     ok: checks.every((check) => check.ok),
-    manifest: loaded.path,
+    manifest: path.basename(loaded.path),
     tools: loaded.manifest.tools.length,
     checks,
     auditIssues
