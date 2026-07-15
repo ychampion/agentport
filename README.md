@@ -1,155 +1,110 @@
 # AgentPort
 
-**Make any CLI safe for AI agents.**
+**Give AI agents reviewed CLI capabilities instead of an unrestricted shell.**
 
-AgentPort helps you give Claude Code, Codex, and other MCP-capable agents the exact terminal tools you trust, with clear limits around what each tool can do.
-
-Instead of giving an agent an open shell, you write a small `.agentport.yaml` file. AgentPort turns that file into:
-
-- local CLI commands you can test yourself;
-- MCP tools an agent can call;
-- generated docs for humans;
-- JSON schema and catalog files for other tooling.
+AgentPort is a local TypeScript/Node CLI for developers who want Claude Code, Codex, and other MCP clients to use a small, typed command surface. You review a `.agentport.yaml` manifest; AgentPort turns it into testable local wrappers, MCP tools, generated documentation, a JSON Schema, and a machine-readable catalog.
 
 Everything runs locally. There is no hosted service.
 
-## Why Use It?
+> AgentPort makes terminal access narrower and easier to review; it does not make a wrapped executable harmless. It is not a kernel sandbox, network firewall, container runtime, or defense against malicious code. Wrapped binaries keep every permission of your operating-system user.
 
-AI coding agents are useful, but raw terminal access is broad. AgentPort gives you a middle path:
+## Five-Minute Quickstart
 
-- Let an agent search files with `rg` without letting it run arbitrary shell text.
-- Let it inspect `git diff` without giving it every `git` command.
-- Let it run `pytest`, `cargo test`, or `bun test` with reviewed arguments.
-- Keep paths inside your project unless you explicitly change that policy.
-- Test the wrapper before an agent ever sees it.
-
-## Install
-
-Current status: AgentPort has not been published to npm yet.
-
-Until the first public release, use it from a checkout:
+AgentPort supports Node.js 20 or newer. The npm package is scoped because the unscoped package name is separately owned; the installed executable is still `agentport`.
 
 ```bash
-git clone https://github.com/ychampion/agentport.git
-cd agentport
-npm install
-npm run build
-node dist/cli.js --help
-```
-
-After the scoped npm package is published:
-
-```bash
-npm install -g @ychampion/agentport
-agentport --help
-agentport init
-agentport doctor
-```
-
-The npm package is scoped as `@ychampion/agentport` because the unscoped `agentport` package name is already taken. The installed CLI command is still `agentport`.
-
-## Try It Locally
-
-From this repo:
-
-```bash
-npm install
-npm run build
-npm run doctor
-```
-
-Run one wrapped tool:
-
-```bash
-node dist/cli.js run jq --json '{"filter":".name"}'
-```
-
-Run all example wrappers:
-
-```bash
-node dist/cli.js test
-```
-
-Run the full local check before opening a PR:
-
-```bash
-npm run ci:local
-```
-
-Run the full release gate before publishing:
-
-```bash
-npm run release:check
-```
-
-Run the public-beta gate in a clean Node 22 Linux container:
-
-```bash
-npm run public-beta:container
-```
-
-## Give The Tools To Claude Code
-
-This repo already includes `.mcp.json`.
-
-```bash
-npm install
-npm run build
-claude
-/mcp
-```
-
-Claude Code should show an `agentport` MCP server and ask you to approve the project config.
-
-In another project:
-
-```bash
-agentport init
-agentport install claude-code
-agentport doctor
-```
-
-## Give The Tools To Codex
-
-This repo already includes `.codex/config.toml`.
-
-```bash
-npm install
-npm run build
-codex
-/mcp
-```
-
-In another project:
-
-```bash
-agentport init
-agentport install codex
-agentport doctor
-```
-
-## Wrap Your First Command
-
-Create a manifest:
-
-```bash
+npm install --global @ychampion/agentport@0.1.0
+mkdir agentport-demo
+cd agentport-demo
 agentport init
 ```
 
-Add a simple search command:
+Add a useful, argument-free wrapper:
 
 ```bash
-agentport add search --command rg --arg='{{query}}' --arg='{{path}}' --description 'Search files'
+agentport add node_version \
+  --command node \
+  --arg=--version \
+  --description "Print the installed Node.js version"
 ```
 
-Then edit `.agentport.yaml`:
+`agentport add` creates a conservative entry with no fixture tests. Review the new `node_version` entry in `.agentport.yaml`, then replace its empty `tests: []` with:
 
 ```yaml
+tests:
+  - name: prints a Node version
+    input: {}
+    expect:
+      exitCode: 0
+      stdoutContains:
+        - v
+```
+
+Validate the policy and run it through the same executor that MCP uses:
+
+```bash
+agentport validate
+agentport test
+agentport audit --strict
+agentport doctor
+agentport run node_version
+agentport docs
+```
+
+Preview and install MCP client configuration:
+
+```bash
+agentport install all --dry-run
+agentport install claude-code
+agentport install codex
+```
+
+Open the trusted project in Claude Code or Codex, inspect `/mcp`, confirm `node_version` is listed, and call it. Claude Code asks for one-time approval of project MCP configuration; Codex loads project configuration only for trusted projects.
+
+That is the complete first workflow: create, review, validate, fixture-test, audit, diagnose, run, and expose one constrained wrapper.
+
+## What It Produces
+
+From one reviewed manifest, AgentPort provides:
+
+- `agentport run`: structured local CLI execution;
+- `agentport serve --stdio`: MCP tools, sanitized resources, and prompts;
+- `agentport docs`: human-readable wrapper documentation;
+- `agentport schema`: the manifest JSON Schema;
+- `agentport catalog`: a machine-readable tool and policy catalog;
+- `agentport install`: Claude Code and Codex project configuration.
+
+## Why It Is Safer Than Open Shell Access
+
+AgentPort constrains the interface an agent can request:
+
+- commands run as executable-plus-argv arrays; shell mode is disabled;
+- JSON Schema validation runs before templates are rendered;
+- input-derived argv values beginning with `-` fail closed unless the reviewed wrapper supplies a fixed option prefix, places them after `--`, or explicitly opts in;
+- jailed cwd and path inputs reject traversal and existing symlink/junction components;
+- only allowlisted environment variables reach the child;
+- command resolution uses the same allowlisted `PATH` given to the child;
+- timeouts, MCP cancellation, and output overflow terminate practical process trees;
+- stdout and stderr share one byte-accurate capture budget;
+- configured secrets are redacted from AgentPort-controlled results;
+- destructive CLI tools require `--allow-risk destructive` and are denied over MCP in v0.1;
+- `audit --strict` and fixture tests make risky policy visible before client use.
+
+These controls constrain AgentPort's inputs and outputs. A wrapped program can still ignore its arguments, read other files, use the network, spawn processes, or transform a secret so redaction cannot recognize it. The filesystem check is also subject to residual time-of-check/time-of-use races. Pair AgentPort with a least-privilege account, container, VM, or OS sandbox for untrusted repositories, executables, credentials, or high-impact workflows.
+
+## Manifest Example
+
+This wrapper lets an agent search a reviewed relative path with ripgrep:
+
+```yaml
+version: 1
+name: my-project
 tools:
   - name: search
-    description: Search files with ripgrep.
+    description: Search project text with ripgrep.
     command: rg
     argv:
+      - --
       - "{{query}}"
       - "{{path}}"
     inputSchema:
@@ -173,117 +128,104 @@ tools:
     successExitCodes: [0, 1]
     pathInputs: [path]
     tests:
-      - name: finds expected text
+      - name: finds expected project text
         input:
           query: AgentPort
         expect:
           exitCode: 0
 ```
 
-Check it:
+`maxOutputBytes` is a combined stdout/stderr budget. Path fields are relative to the jail. The literal `--` prevents a search value from being reinterpreted as a new ripgrep option.
+
+## Risk Labels and Approval
+
+- `read`: intended to inspect state;
+- `write`: intended to modify local state;
+- `network`: intended to communicate remotely;
+- `destructive`: intended for difficult-to-reverse actions.
+
+Labels communicate reviewed intent; they are not operating-system permissions. Only the destructive label has an AgentPort execution gate. CLI users must pass `--allow-risk destructive`. MCP destructive calls are denied because v0.1 cannot independently verify a client's human-approval ceremony.
+
+## Claude Code
+
+Generate project-scoped `.mcp.json`:
 
 ```bash
-agentport validate
-agentport test
-agentport audit
-agentport doctor
-agentport docs
+agentport install claude-code --dry-run
+agentport install claude-code
+claude
+# then inspect /mcp
 ```
 
-## Included Examples
+AgentPort uses Claude Code's project-directory environment so a relative manifest continues to resolve when Claude was launched elsewhere. Review and approve `.mcp.json` before enabling it.
 
-The root manifest includes wrappers for common developer tasks:
+## Codex
 
-- `rg`
-- `fd`
-- `grep_text`
-- `glob_files`
-- `list_files`
-- `read_file_head`
-- `jq`
-- `node --check`
-- `npm test`
-- `tsc --noEmit`
-- `prettier --check`
-- `git status`
-- `git diff`
-- `pytest`
-- `cargo test`
-- `bun test`
-
-The real command is always tried first. Some examples also include repo-local fixture fallbacks so the demo stays runnable on machines that do not have every optional tool installed.
-
-## Useful Commands
+Generate project-scoped `.codex/config.toml`:
 
 ```bash
-agentport validate --json
-agentport run <tool> --json '{"key":"value"}'
-agentport run <tool> --input-file input.json
-agentport test --json
-agentport audit --json
-agentport doctor --json
-agentport docs
-agentport schema -o schemas/agentport-manifest.schema.json
-agentport catalog -o .agentport/catalog.json
-agentport install claude-code
+agentport install codex --dry-run
 agentport install codex
+codex
+# then inspect /mcp
+```
+
+The generated entry enables only manifest tools, marks the server as required so startup failures remain visible, and aligns the Codex tool timeout with the longest declared wrapper timeout. Codex project configuration is honored only for trusted projects; Codex's own approval policy remains client configuration.
+
+## Command Reference
+
+```text
+agentport init [--force]
+agentport add <name> --command <command> [--arg <segment>] [--risk <label>]
+agentport validate [--json]
+agentport run <tool> [--json <object> | --input-file <path>] [--allow-risk <label>]
+agentport test [--json]
+agentport audit [--strict] [--json]
+agentport doctor [--json]
+agentport docs [-o <path>]
+agentport schema [-o <path>]
+agentport catalog [-o <path>]
+agentport install <claude-code|codex|all> [--dry-run]
 agentport serve --stdio
+```
+
+Run `agentport <command> --help` for complete options.
+
+## Repository Examples
+
+The repository manifest contains reviewed examples for ripgrep, fd, bounded file reading, jq, Node syntax checking, npm tests, TypeScript, Prettier, Git, pytest, Cargo, and Bun. Repository-local command candidates exist only to make deterministic fixtures possible; they execute code from the checkout and must be reviewed like any other binary.
+
+From a source checkout:
+
+```bash
+npm ci
+npm run build
+npm run ci:local
 npm run release:check
 npm run public-beta:container
 ```
 
-## What AgentPort Checks
+## Documentation
 
-AgentPort does not make every command harmless. It makes command access explicit, reviewed, and testable.
-
-By default it:
-
-- runs commands as argument arrays, not shell strings;
-- validates inputs before running a command;
-- keeps working directories and marked path inputs inside a jail;
-- passes only approved environment variables;
-- stops commands that run too long;
-- caps captured output;
-- redacts configured secrets;
-- labels tools as `read`, `write`, `network`, or `destructive`;
-- requires explicit opt-in before destructive tools run.
-
-For stronger isolation, pair AgentPort with containers, OS sandboxing, or your normal CI isolation.
-
-## Files AgentPort Generates
-
-- `AGENTPORT.md`: human-readable wrapper docs.
-- `schemas/agentport-manifest.schema.json`: schema for `.agentport.yaml`.
-- `.agentport/catalog.json`: machine-readable tool catalog.
-- `.mcp.json`: Claude Code MCP config.
-- `.codex/config.toml`: Codex MCP config.
-
-The MCP server also exposes manifest, catalog, and generated docs resources.
-
-## Status
-
-AgentPort is pre-launch v0.1 software. The repo is structured for open-source release and includes release guardrails, package smoke tests, and a tag-based npm/GitHub release workflow. It has not been published to npm yet and no GitHub release exists yet.
-
-See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for completed work and launch gaps, and [ROADMAP.md](./ROADMAP.md) for planned next steps.
-
-## Docs
-
-- [Agent setup](./docs/agent-setup.md)
-- [Manifest reference](./docs/manifest.md)
-- [Wrapper recipes](./docs/recipes.md)
-- [Safety model](./docs/safety.md)
-- [MCP server](./docs/mcp.md)
-- [Public beta gate](./docs/public-beta.md)
-- [Compatibility proof](./docs/compatibility.md)
-- [Testing](./docs/testing.md)
-- [Release checklist](./docs/release.md)
-- [npm publishing](./docs/npm-publishing.md)
-- [Support](./SUPPORT.md)
+- [Architecture](https://github.com/ychampion/agentport/blob/main/docs/architecture.md)
+- [Threat model](https://github.com/ychampion/agentport/blob/main/docs/threat-model.md)
+- [Manifest reference](https://github.com/ychampion/agentport/blob/main/docs/manifest.md)
+- [Safety model](https://github.com/ychampion/agentport/blob/main/docs/safety.md)
+- [MCP server](https://github.com/ychampion/agentport/blob/main/docs/mcp.md)
+- [Compatibility evidence](https://github.com/ychampion/agentport/blob/main/docs/compatibility.md)
+- [Testing](https://github.com/ychampion/agentport/blob/main/docs/testing.md)
+- [Release process](https://github.com/ychampion/agentport/blob/main/docs/release.md)
+- [Incident response](https://github.com/ychampion/agentport/blob/main/docs/incident-response.md)
+- [Security policy](https://github.com/ychampion/agentport/blob/main/SECURITY.md)
+- [Support](https://github.com/ychampion/agentport/blob/main/SUPPORT.md)
 
 ## Contributing
 
-Read [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md), then run:
+Read the [contribution guide](https://github.com/ychampion/agentport/blob/main/CONTRIBUTING.md), [security policy](https://github.com/ychampion/agentport/blob/main/SECURITY.md), and threat model. Keep manifests and fixtures free of credentials, private paths, and sensitive output. Before opening a pull request:
 
 ```bash
+npm ci
 npm run ci:local
 ```
+
+AgentPort is MIT licensed.

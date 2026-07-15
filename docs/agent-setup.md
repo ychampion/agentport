@@ -54,7 +54,7 @@ cwd = "."
 startup_timeout_sec = 10
 tool_timeout_sec = 60
 enabled = true
-default_tools_approval_mode = "prompt"
+required = true
 ```
 
 Use it:
@@ -86,7 +86,7 @@ agentport install claude-code --command node --arg dist/cli.js
 agentport install codex --command node --arg dist/cli.js
 ```
 
-AgentPort appends:
+When AgentPort is installed locally in the project, the default installer launches its package entrypoint with `node`; an explicit `--command`/`--arg` overrides that launch. AgentPort appends:
 
 ```bash
 --manifest .agentport.yaml serve --stdio

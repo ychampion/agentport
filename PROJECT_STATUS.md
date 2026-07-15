@@ -1,98 +1,44 @@
 # Project Status
 
-Last updated: 2026-07-07
+Last updated: 2026-07-15
 
-AgentPort is launch-ready as a private pre-release v0.1 repository. It is not published to npm and no GitHub release has been created.
+AgentPort v0.1.0 is a private release candidate on `ship/v0.1.0`. Local Linux, package, container, official-SDK, Claude Code, and Codex checks pass. Public launch is currently **NO-GO** because the required hosted CI matrix and CodeQL jobs have not run successfully.
 
-## Completed
+No npm publication, public visibility change, version tag, or GitHub Release has been created.
 
-- TypeScript/Node npm CLI with package name `@ychampion/agentport` and binary name `agentport`.
-- `.agentport.yaml` manifest loader, schema validation, and default normalization.
-- CLI commands:
-  - `agentport init`
-  - `agentport add <name>`
-  - `agentport validate`
-  - `agentport run <tool> --json <input>`
-  - `agentport test`
-  - `agentport audit`
-  - `agentport docs`
-  - `agentport schema`
-  - `agentport catalog`
-  - `agentport doctor`
-  - `agentport install <target>`
-  - `agentport serve --stdio`
-- Safe executor:
-  - argv-array execution by default.
-  - shell metacharacter guard.
-  - cwd jail.
-  - path input jail.
-  - timeout kill.
-  - max output cap.
-  - env allowlist.
-  - secret redaction.
-  - destructive risk confirmation.
-  - stdin templates.
-  - explicit success exit code lists.
-  - command fallback candidates.
-  - clear typed errors.
-- MCP stdio server:
-  - `initialize`
-  - `tools/list`
-  - `tools/call`
-  - `resources/list`
-  - `resources/read`
-  - `prompts/list`
-  - `prompts/get`
-- Example wrappers:
-  - `rg`
-  - `fd`
-  - `grep_text`
-  - `glob_files`
-  - `list_files`
-  - `read_file_head`
-  - `jq`
-  - `node --check`
-  - `npm test`
-  - `tsc --noEmit`
-  - `prettier --check`
-  - `git status`
-  - `git diff`
-  - `pytest`
-  - `cargo test`
-  - `bun test`
-- Generated `AGENTPORT.md` support.
-- Generated JSON schema and machine-readable catalog.
-- Project `.mcp.json` for Claude Code and `.codex/config.toml` for Codex.
-- Local doctor report for manifest, audit, and binary availability checks.
-- Self-hosted Node 22 Linux container public-beta gate.
-- Package install smoke test from an npm tarball into a fresh project.
-- Automated committed-config smoke for Claude Code and Codex MCP entries.
-- Tag-based GitHub Actions release workflow for npm provenance publishing and GitHub release artifacts.
-- GitHub Actions CI matrix for Node 20/22/24 on Linux plus Node 22 on macOS and Windows.
-- CodeQL workflow for TypeScript and GitHub Actions scanning.
-- Public support policy and release checklist.
-- Compatibility proof and npm publishing setup docs.
-- Unit, integration, example, safety, installer, catalog, and MCP tests.
-- GitHub issue templates, CI workflow, Dependabot, PR template, and community docs.
+## Candidate Scope
 
-## Verification Snapshot
+- npm package `@ychampion/agentport`; installed binary `agentport`.
+- Full CLI lifecycle: init, add, validate, run, test, audit, doctor, docs, schema, catalog, client install, and MCP stdio serve.
+- Shell-disabled execution with schema validation, option-boundary guards, symlink-aware jailed paths, exact child PATH resolution, allowlisted environment, process-tree timeout/cancellation, aggregate output caps, redaction, and destructive-operation controls.
+- MCP `2025-11-25` lifecycle with `2025-06-18` compatibility, tools, sanitized resources, prompts, cancellation, concurrency and message limits, and stable error hygiene.
+- Project installers for Claude Code and trusted-project Codex, including paths containing spaces.
+- Exact-artifact npm packaging with normalized modes, checksum verification, installed-package acceptance, pinned GitHub Actions, least-privilege permissions, provenance publishing, and a protected release environment.
+- Architecture, threat model, safety boundary, compatibility evidence, testing, release, publishing, incident-response, security, support, and launch-readiness documentation.
 
-The current local suite includes unit, integration, example, safety, installer, catalog, and MCP tests plus 16 manifest fixture tests, standalone MCP stdio smoke, committed client-config smoke, package install smoke, and public-clean scan.
+## Observed Verification
 
-## Launch Gaps
+- Formatting, lint, script syntax, type checking, and build pass locally on Node 22.
+- 118 Vitest tests and all 16 repository fixture tests pass.
+- Standalone MCP, generated client-config, generated-artifact stability, strict audit, doctor, and public-clean checks pass.
+- The expanded exact-tarball acceptance test passes from a fresh project path containing spaces.
+- The clean Node 22 Linux container gate passes; production dependency audit reports zero vulnerabilities.
+- The official MCP TypeScript SDK initializes the server and exercises tools, resources, and prompts.
+- Claude Code 2.1.91 connects to the generated project config.
+- Current stable Codex 0.144.4, using an isolated trusted-project config, lists and calls `example_echo`; Codex also lists and reads the sanitized catalog resource.
 
-- Package `@ychampion/agentport` has not been published to npm.
-- The unscoped npm package name `agentport` is already published by another maintainer, so this project uses the scoped npm package name `@ychampion/agentport` while keeping the `agentport` CLI binary.
-- GitHub release has not been created.
-- Repository visibility remains private until the owner changes it.
-- npm trusted publishing or an `NPM_TOKEN` secret still needs owner setup before tag publishing can succeed.
-- MCP compatibility has automated stdio/config smoke coverage, but manual Claude Code and Codex client checks should be recorded before public launch.
-- No external security review has been completed.
-- Windows/macOS behavior has CI coverage configured, but it has not been observed on GitHub-hosted runners yet.
+See [compatibility evidence](./docs/compatibility.md) and the [v0.1.0 readiness ledger](./docs/launch/v0.1.0-readiness.md) for exact scope and caveats.
+
+## Launch Blockers
+
+- GitHub Actions CI and CodeQL jobs are blocked before execution by an account billing/spending-limit condition. A configured workflow is not counted as green.
+- Ubuntu Node 20/22/24, macOS Node 22, Windows Node 22, and hosted CodeQL results therefore remain unverified.
+- The protected GitHub Environment `npm` and npm trusted-publisher relationship must be created and checked before tagging.
+- Repository visibility, description/topics, branch protection, and private vulnerability reporting must be finalized before public release.
+- The launch branch must be reviewed and merged, then the exact irreversible-release confirmation must be given.
 
 ## Public-Clean Review
 
-- No tokens or credentials are intentionally stored in the repository.
-- No fake badges, fake users, fake screenshots, or adoption claims are included.
-- Fixture shims are clearly scoped to deterministic example tests.
-- Example fallback commands prefer real CLIs first and use repo-local shims only when needed.
+- No credentials, private paths, fake users, fabricated screenshots, or adoption claims are intentionally included.
+- Fixture shims are scoped to deterministic tests and repository-local candidates are surfaced by audit.
+- Security wording describes policy constraints and residual risk; it does not claim sandboxing or harmless execution.

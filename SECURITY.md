@@ -1,18 +1,18 @@
 # Security Policy
 
-AgentPort is pre-launch v0.1 software. Please do not use it as the only control around high-impact production systems yet.
+AgentPort is early v0 software. Do not use it as the only control around high-impact production systems.
 
 ## Reporting
 
 Do not open public GitHub issues for vulnerabilities.
 
-After public launch, use GitHub private vulnerability reporting:
+Use GitHub private vulnerability reporting:
 
 ```text
 https://github.com/ychampion/agentport/security/advisories/new
 ```
 
-Until the repository is public and private vulnerability reporting is enabled, use a private maintainer channel instead.
+If that form is unavailable, do not disclose the issue publicly; wait for the repository owner to enable the documented private channel. Enabling private vulnerability reporting is a release-owner gate for v0.1.0.
 
 Please include:
 
@@ -24,23 +24,22 @@ Please include:
 
 ## Supported Versions
 
-No stable release line exists yet. The `main` branch is the only supported development target before v0.1 is tagged.
+Security fixes target:
 
-After v0.1 is published, security fixes target:
-
-- the latest npm release;
+- the latest `0.1.x` npm release;
 - the `main` branch.
 
 ## Security Boundaries
 
-AgentPort aims to reduce risk from agent-driven CLI execution by enforcing:
+AgentPort narrows agent-driven CLI execution by enforcing:
 
-- argv-array execution by default.
+- argv-array execution with shell mode disabled.
 - input schema validation.
-- cwd and path jail checks.
+- leading-hyphen option guards.
+- symlink-aware cwd and path jail checks.
 - environment allowlists.
-- timeouts and output caps.
+- process-tree timeouts/cancellation and a total output cap.
 - redaction of configured secrets.
-- destructive-risk confirmation.
+- destructive CLI confirmation and destructive MCP denial.
 
-AgentPort does not sandbox operating-system syscalls, prevent all network access by a wrapped binary, or prove that a third-party CLI is safe. Use OS-level sandboxing for stronger isolation.
+AgentPort does not sandbox operating-system syscalls, prevent network access by a wrapped binary, eliminate filesystem TOCTOU races, or prove that a third-party CLI is benign. Wrapped binaries keep the current user's permissions. Use OS-level sandboxing for stronger isolation.

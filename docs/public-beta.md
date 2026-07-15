@@ -42,7 +42,7 @@ Automated config smoke:
 npm run smoke:client-config
 ```
 
-This launches the committed Claude Code `.mcp.json` and Codex `.codex/config.toml` server commands, then verifies `initialize`, `tools/list`, `resources/list`, `prompts/list`, and a `jq` tool call.
+This launches the committed Claude Code `.mcp.json` and Codex `.codex/config.toml` server commands from the project root, then verifies `initialize`, `tools/list`, `resources/list`, `prompts/list`, and a `jq` tool call.
 
 Manual Claude Code check:
 

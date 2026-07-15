@@ -1,72 +1,84 @@
 # npm Publishing Setup
 
-AgentPort is configured for npm-first releases as `@ychampion/agentport`. The installed binary remains `agentport`.
-
-## Package Name
-
-The unscoped npm package name `agentport` already exists on npm and is maintained by another npm account, so this repo publishes the scoped package `@ychampion/agentport`:
+AgentPort publishes as `@ychampion/agentport`; the installed command remains `agentport`:
 
 ```bash
-npm install -g @ychampion/agentport
+npm install --global @ychampion/agentport
 agentport --version
 ```
 
-## Preferred: Trusted Publishing
+The scope avoids conflict with the separately owned unscoped `agentport` package while keeping the CLI name concise.
 
-Trusted publishing uses GitHub Actions OIDC instead of a long-lived npm token. npm currently requires npm CLI `11.5.1` or newer and Node `22.14.0` or newer for trusted publishing; the release workflow installs a compatible npm and runs on Node 22.
+## Publication Invariant: One Exact Artifact
 
-On npmjs.com:
+The release job must pack once and identify exactly one tarball, normally `ychampion-agentport-0.1.0.tgz`. Release checks, file/mode inspection, SHA-256 generation, workflow artifact upload, `npm publish <tarball>`, and the GitHub Release must all use that same file. Do not run bare `npm publish` after packing, because it can repack a different tree.
 
-1. Sign in with the npm account that owns the `ychampion` scope.
-2. Confirm 2FA is enabled on the npm account.
-3. Open the `@ychampion/agentport` package settings.
-4. Find **Trusted Publisher**.
-5. Choose **GitHub Actions**.
-6. Configure:
-   - Organization or user: `ychampion`
-   - Repository: `agentport`
-   - Workflow filename: `release.yml`
-   - Allowed actions: `npm publish`
-7. Save the trusted publisher.
-
-Important: the `npm trust` CLI command requires the package to already exist on the registry. If `@ychampion/agentport` has never been published, do the first publish with an npm token or an interactive publish, then configure trusted publishing for later releases.
-
-## Token Fallback
-
-If trusted publishing is not configured yet:
-
-1. Create an npm granular access token that can publish `@ychampion/agentport`.
-2. In GitHub, open repository **Settings** -> **Secrets and variables** -> **Actions**.
-3. Add repository secret `NPM_TOKEN`.
-4. Keep `.github/workflows/release.yml` as-is. It configures npm auth only when `NPM_TOKEN` exists.
-
-Trusted publishing should replace the token once possible.
-
-## First Real Release
-
-Before tagging:
+Repository scripts implement artifact creation and checksum verification:
 
 ```bash
-npm run public-beta:check
+npm run release:pack-artifact
+npm run release:verify-artifact
 ```
 
-Then:
+Before publication, record:
+
+- package name and version;
+- tarball filename, size, integrity fields, and SHA-256;
+- complete file list and executable mode for `dist/cli.js`;
+- candidate commit and successful safe-dispatch workflow URL;
+- installed-package smoke result from that tarball.
+
+## Preferred Authentication: Trusted Publishing
+
+npm trusted publishing uses GitHub Actions OIDC instead of a long-lived npm token. As reviewed on 2026-07-15, npm requires npm CLI 11.5.1 or newer and Node 22.14.0 or newer for trusted publishing. The release workflow pins npm 11.18.0 on Node 22; the product's Node 20 baseline is tested in the ordinary CI matrix.
+
+Configure on npmjs.com after the package exists:
+
+1. Sign in as an owner of the `ychampion` scope and enable account 2FA.
+2. Open `@ychampion/agentport` package settings.
+3. Add a GitHub Actions trusted publisher for owner `ychampion`, repository `agentport`, workflow `release.yml`, and GitHub environment `npm`.
+4. Confirm the workflow has only the required `id-token: write` and release-content permissions.
+5. Remove any token fallback after OIDC is proven.
+
+See npm's current [trusted publishers](https://docs.npmjs.com/trusted-publishers/) and [`npm trust`](https://docs.npmjs.com/cli/v11/commands/npm-trust/) documentation. Public provenance is generated only under npm's documented public-repository/public-package conditions; verify it on the published version rather than assuming it exists.
+
+## First Publication
+
+Trusted-publisher configuration normally requires an existing package. The first publication may therefore require one owner action using either an interactive 2FA publish or a short-lived, granular npm token scoped only to `@ychampion/agentport`.
+
+Never put a token in a file, shell history, issue, workflow log, or transcript. If a GitHub secret is required, name it `NPM_TOKEN`, restrict its package and lifetime, use it only for the first tag, revoke it immediately after the package exists, then configure trusted publishing.
+
+Staged publishing can add a human approval step, but npm's [staged publishing](https://docs.npmjs.com/staged-publishing/) currently requires npm 11.15.0 or newer and Node 22.14.0 or newer. Use it only if the release workflow implements and verifies that path; do not claim it from a normal publish job.
+
+## Safe Pre-Tag Exercise
+
+Run the release workflow with `workflow_dispatch`. That path may install, test, pack, checksum, and upload `agentport-package-<commit-sha>`, but it must not publish to npm, create a GitHub Release, or create a tag. Download the artifact, verify `SHASUMS256.txt`, inspect the tarball, and run the packed-package acceptance suite.
+
+The safe dispatch proves only the candidate artifact path. Publication still waits for the exact owner confirmation and an annotated `v0.1.0` tag matching `package.json`.
+
+## Publish and Post-Publish Verification
+
+After launch confirmation, the tag workflow should publish the exact verified tarball:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+npm publish release/ychampion-agentport-0.1.0.tgz --ignore-scripts --access public --provenance
 ```
 
-The release workflow validates that the tag version matches `package.json`, runs `npm run release:check`, packs the tarball, creates checksums, publishes to npm with provenance, and creates the GitHub release.
-
-## Post-Publish Checks
+The workflow, not a copied maintainer command, is the authoritative publisher. After success:
 
 ```bash
-npm view @ychampion/agentport version
-npm install -g @ychampion/agentport
+npm view @ychampion/agentport@0.1.0 name version dist.integrity dist.tarball
+npm install --global @ychampion/agentport@0.1.0
 agentport --version
 agentport init
+agentport validate
+agentport test
+agentport audit --strict
 agentport doctor
 ```
 
-Also complete the manual MCP matrix in [Compatibility proof](./compatibility.md).
+Confirm npm provenance, the GitHub Release tarball, and `SHASUMS256.txt` correspond to the recorded artifact. Complete the real-client matrix in [Compatibility evidence](./compatibility.md).
+
+## Publication Incident
+
+Do not assume npm unpublish is available or desirable. For a defect without credential compromise, immediately [deprecate](https://docs.npmjs.com/cli/v11/commands/npm-deprecate/) the affected version with a precise message and ship a corrected patch. See [Incident response](./incident-response.md).

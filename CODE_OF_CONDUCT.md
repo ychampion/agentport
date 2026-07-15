@@ -26,6 +26,8 @@ Examples of unacceptable behavior:
 
 Project maintainers are responsible for clarifying and enforcing standards of acceptable behavior. Reports will be reviewed and investigated promptly and fairly.
 
+For a confidential report, use the repository's private vulnerability-reporting form and identify the report as a Code of Conduct matter. Do not include unrelated credentials or private project data. The repository owner must enable that private channel before public launch.
+
 ## Attribution
 
 This Code of Conduct is adapted from the Contributor Covenant, version 2.1.
