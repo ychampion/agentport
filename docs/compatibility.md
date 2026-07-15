@@ -42,10 +42,10 @@ Documentation-only commits after the source commit do not change the npm package
 
 ## Hosted CI Evidence
 
-| Workflow  | URL                                                                                | Observed result                                                                                                          | Status     |
-| --------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| CI matrix | [run 28934032839](https://github.com/ychampion/agentport/actions/runs/28934032839) | Required jobs did not start because GitHub reported an account billing/spending-limit condition; public-beta was skipped | Unverified |
-| CodeQL    | [run 29394812228](https://github.com/ychampion/agentport/actions/runs/29394812228) | Job did not start for the same external billing condition                                                                | Unverified |
+| Workflow  | URL                                                                                | Observed result                                                                                                                                                  | Status     |
+| --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| CI matrix | [run 29451626741](https://github.com/ychampion/agentport/actions/runs/29451626741) | All five jobs failed in 3–5 seconds with zero steps; GitHub reported failed account payments or a spending limit that must be increased; public-beta was skipped | Unverified |
+| CodeQL    | [run 29451626769](https://github.com/ychampion/agentport/actions/runs/29451626769) | Both analyzers failed in 3–4 seconds with zero steps and the same GitHub account annotation                                                                      | Unverified |
 
 The workflow definitions are not evidence that Ubuntu, macOS, Windows, Node 20, Node 22, or Node 24 pass. Record new successful run URLs before launch.
 

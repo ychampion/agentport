@@ -2,7 +2,7 @@
 
 Last updated: 2026-07-15
 
-AgentPort v0.1.0 is a private release candidate on `ship/v0.1.0`. Local Linux, package, container, official-SDK, Claude Code, and Codex checks pass. Public launch is currently **NO-GO** because the required hosted CI matrix and CodeQL jobs have not run successfully.
+AgentPort v0.1.0 is a private release candidate on `ship/v0.1.0`, with [draft PR #11](https://github.com/ychampion/agentport/pull/11) open. Local Linux, package, container, official-SDK, Claude Code, and Codex checks pass. Public launch is currently **NO-GO** because the required hosted CI matrix and CodeQL jobs have not run successfully.
 
 No npm publication, public visibility change, version tag, or GitHub Release has been created.
 
@@ -13,7 +13,7 @@ No npm publication, public visibility change, version tag, or GitHub Release has
 - Shell-disabled execution with schema validation, option-boundary guards, symlink-aware jailed paths, exact child PATH resolution, allowlisted environment, process-tree timeout/cancellation, aggregate output caps, redaction, and destructive-operation controls.
 - MCP `2025-11-25` lifecycle with `2025-06-18` compatibility, tools, sanitized resources, prompts, cancellation, concurrency and message limits, and stable error hygiene.
 - Project installers for Claude Code and trusted-project Codex, including paths containing spaces.
-- Exact-artifact npm packaging with normalized modes, checksum verification, installed-package acceptance, pinned GitHub Actions, least-privilege permissions, provenance publishing, and a protected release environment.
+- Exact-artifact npm packaging with normalized modes, checksum verification, installed-package acceptance, pinned GitHub Actions, least-privilege permissions, provenance publishing, and a named release environment whose reviewer protection remains pending.
 - Architecture, threat model, safety boundary, compatibility evidence, testing, release, publishing, incident-response, security, support, and launch-readiness documentation.
 
 ## Observed Verification
@@ -31,10 +31,10 @@ See [compatibility evidence](./docs/compatibility.md) and the [v0.1.0 readiness 
 
 ## Launch Blockers
 
-- GitHub Actions CI and CodeQL jobs are blocked before execution by an account billing/spending-limit condition. A configured workflow is not counted as green.
+- PR CI run [29451626741](https://github.com/ychampion/agentport/actions/runs/29451626741) and CodeQL run [29451626769](https://github.com/ychampion/agentport/actions/runs/29451626769) failed every job before the first step because of an account payment/spending-limit condition. A configured workflow is not counted as green.
 - Ubuntu Node 20/22/24, macOS Node 22, Windows Node 22, and hosted CodeQL results therefore remain unverified.
-- The protected GitHub Environment `npm` and npm trusted-publisher relationship must be created and checked before tagging.
-- Repository visibility, description/topics, branch protection, and private vulnerability reporting must be finalized before public release.
+- GitHub Environment `npm` exists, but GitHub rejected its required-reviewer rule because the current private-repository billing plan does not support it. The exact npm trusted-publisher relationship also remains to be configured and checked before tagging.
+- Repository description/topics, Discussions, vulnerability alerts, automated fixes, and `main` branch protection are configured. Visibility remains deliberately private, and private vulnerability reporting must be enabled after the repository becomes public if GitHub permits it.
 - The launch branch must be reviewed and merged, then the exact irreversible-release confirmation must be given.
 
 ## Public-Clean Review
