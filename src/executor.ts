@@ -1,18 +1,26 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
 import { Ajv } from "ajv";
 import { resolveFirstCommand } from "./command.js";
 import { AgentPortError } from "./errors.js";
-import { resolveWithinJail } from "./paths.js";
+import { isInsidePath, resolveWithinJailSecure } from "./paths.js";
 import { createRedactor } from "./redact.js";
-import { getByPath, renderArgv, renderTemplateString } from "./template.js";
+import {
+  getByPath,
+  leadingHyphenAllowedFields,
+  renderArgv,
+  renderTemplateString
+} from "./template.js";
 import type { AgentPortTool, LoadedManifest, RunResult, SecretRedaction } from "./types.js";
 
 export interface ExecuteOptions {
   input?: Record<string, unknown>;
   extraEnv?: Record<string, string>;
   allowRisks?: string[];
+  signal?: AbortSignal;
 }
+
+type TerminationReason = "timeout" | "output" | "cancelled";
 
 export async function executeTool(
   loaded: LoadedManifest,
@@ -20,11 +28,14 @@ export async function executeTool(
   options: ExecuteOptions = {}
 ): Promise<RunResult> {
   const started = performance.now();
-  if (tool.shell !== true && /[;&|`$<>]/.test(tool.command)) {
+  if (tool.shell === true) {
     throw new AgentPortError(
-      "COMMAND_UNSAFE",
-      "Command contains shell metacharacters but shell mode is disabled"
+      "SHELL_DISABLED",
+      "Shell execution is not supported in AgentPort v0.1"
     );
+  }
+  if (/[\r\n\0;&|`$<>]/.test(tool.command)) {
+    throw new AgentPortError("COMMAND_UNSAFE", "Command contains disabled metacharacters");
   }
   if (tool.risk === "destructive" && !options.allowRisks?.includes("destructive")) {
     throw new AgentPortError(
@@ -32,66 +43,153 @@ export async function executeTool(
       "Destructive tools require --allow-risk destructive before execution"
     );
   }
+  if (options.signal?.aborted) {
+    throw new AgentPortError("EXECUTION_CANCELLED", "Tool execution was cancelled before start");
+  }
 
   const input = applyDefaults(tool, options.input ?? {});
   validateInput(tool, input);
-  validatePathInputs(loaded.dir, tool, input);
-  const cwd = resolveCwd(loaded.dir, tool, input);
-  const command =
-    (await resolveFirstCommand([tool.command, ...(tool.commandCandidates ?? [])], {
-      cwd: loaded.dir
-    })) ?? tool.command;
-  const argv = renderArgv(tool.argv, input);
-  const stdin = tool.stdin === undefined ? undefined : renderTemplateString(tool.stdin, input);
   const env = buildEnv(tool.envAllowlist, options.extraEnv);
   const redact = createRedactor(mergeRedaction(tool.secretRedaction, options.extraEnv), {
     ...process.env,
     ...options.extraEnv
   });
+  await validatePathInputs(loaded.dir, tool, input);
+  const cwd = await resolveCwd(loaded.dir, tool, input);
+  const command = await resolveFirstCommand([tool.command, ...(tool.commandCandidates ?? [])], {
+    cwd: loaded.dir,
+    pathValue: env.PATH ?? ""
+  });
+  if (!command) {
+    throw new AgentPortError(
+      "COMMAND_NOT_FOUND",
+      `No executable command candidate was found for tool ${tool.name}`
+    );
+  }
+  const argv = renderArgv(tool.argv, input, {
+    allowLeadingHyphenFields: leadingHyphenAllowedFields(tool.inputSchema)
+  });
+  const stdin = tool.stdin === undefined ? undefined : renderTemplateString(tool.stdin, input);
 
+  return await runChild({
+    loaded,
+    tool,
+    command,
+    argv,
+    cwd,
+    env,
+    stdin,
+    redact,
+    signal: options.signal,
+    started
+  });
+}
+
+interface RunChildOptions {
+  loaded: LoadedManifest;
+  tool: AgentPortTool;
+  command: string;
+  argv: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  stdin: string | undefined;
+  redact: (value: string) => string;
+  signal: AbortSignal | undefined;
+  started: number;
+}
+
+async function runChild(options: RunChildOptions): Promise<RunResult> {
+  const { loaded, tool, command, argv, cwd, env, stdin, redact, signal, started } = options;
   return await new Promise<RunResult>((resolve, reject) => {
-    let stdout = "";
-    let stderr = "";
+    const stdoutChunks: Buffer[] = [];
+    const stderrChunks: Buffer[] = [];
+    let capturedBytes = 0;
     let outputTruncated = false;
-    let settled = false;
     let timedOut = false;
+    let cancelled = false;
+    let settled = false;
+    let terminationStarted = false;
+    let forceTimer: NodeJS.Timeout | undefined;
 
     const child = spawn(command, argv, {
       cwd,
       env,
-      shell: tool.shell === true,
-      windowsHide: true
+      shell: false,
+      windowsHide: true,
+      detached: process.platform !== "win32",
+      stdio: ["pipe", "pipe", "pipe"]
     });
 
-    const timeout = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGTERM");
-      setTimeout(() => {
-        if (!settled) {
-          child.kill("SIGKILL");
-        }
-      }, 250).unref();
-    }, tool.timeoutMs);
-
-    child.on("error", (error) => {
+    const cleanup = (): void => {
       clearTimeout(timeout);
+      if (forceTimer) {
+        clearTimeout(forceTimer);
+      }
+      signal?.removeEventListener("abort", onAbort);
+    };
+
+    const requestTermination = (reason: TerminationReason): void => {
+      if (reason === "timeout") {
+        timedOut = true;
+      } else if (reason === "output") {
+        outputTruncated = true;
+      } else {
+        cancelled = true;
+      }
+      if (terminationStarted || settled) {
+        return;
+      }
+      terminationStarted = true;
+      terminateProcessTree(child, "SIGTERM");
+      forceTimer = setTimeout(() => {
+        if (!settled) {
+          terminateProcessTree(child, "SIGKILL");
+        }
+      }, 500);
+      forceTimer.unref();
+    };
+
+    const capture = (target: Buffer[], chunk: Buffer): void => {
+      if (settled || outputTruncated) {
+        return;
+      }
+      const remaining = tool.maxOutputBytes - capturedBytes;
+      if (chunk.length <= remaining) {
+        if (chunk.length > 0) {
+          target.push(Buffer.from(chunk));
+          capturedBytes += chunk.length;
+        }
+        return;
+      }
+      if (remaining > 0) {
+        target.push(Buffer.from(chunk.subarray(0, remaining)));
+        capturedBytes += remaining;
+      }
+      requestTermination("output");
+    };
+
+    const onAbort = (): void => requestTermination("cancelled");
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    const timeout = setTimeout(() => requestTermination("timeout"), tool.timeoutMs);
+    timeout.unref();
+
+    child.once("error", (error) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
       reject(new AgentPortError("SPAWN_FAILED", redact(error.message), { details: error }));
     });
 
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout = appendWithCap(stdout, chunk, tool.maxOutputBytes);
-      if (Buffer.byteLength(stdout) >= tool.maxOutputBytes) {
-        outputTruncated = true;
-        child.kill("SIGTERM");
+    child.stdout.on("data", (chunk: Buffer) => capture(stdoutChunks, chunk));
+    child.stderr.on("data", (chunk: Buffer) => capture(stderrChunks, chunk));
+    child.stdin.on("error", (error: NodeJS.ErrnoException) => {
+      if (settled || error.code === "EPIPE") {
+        return;
       }
-    });
-
-    child.stderr.on("data", (chunk: Buffer) => {
-      stderr = appendWithCap(stderr, chunk, tool.maxOutputBytes);
-      if (Buffer.byteLength(stderr) >= tool.maxOutputBytes) {
-        outputTruncated = true;
-        child.kill("SIGTERM");
-      }
+      requestTermination("cancelled");
     });
 
     if (stdin === undefined) {
@@ -100,27 +198,34 @@ export async function executeTool(
       child.stdin.end(stdin);
     }
 
-    child.on("close", (exitCode, signal) => {
-      clearTimeout(timeout);
+    child.once("close", (exitCode, processSignal) => {
+      if (settled) {
+        return;
+      }
       settled = true;
+      cleanup();
       const successExitCodes = tool.successExitCodes ?? [0];
       const ok =
         typeof exitCode === "number" &&
         successExitCodes.includes(exitCode) &&
         !timedOut &&
-        !outputTruncated;
+        !outputTruncated &&
+        !cancelled;
+      const stdout = Buffer.concat(stdoutChunks).toString("utf8");
+      const stderr = Buffer.concat(stderrChunks).toString("utf8");
       resolve({
         tool: tool.name,
-        command,
-        argv,
-        cwd,
+        command: path.basename(command),
+        argv: argv.length === 0 ? [] : [`[${argv.length} argv value(s) omitted]`],
+        cwd: publicCwd(loaded.dir, cwd),
         exitCode,
-        signal,
+        signal: processSignal,
         ok,
         stdout: redact(stdout),
         stderr: redact(stderr),
         timedOut,
         outputTruncated,
+        cancelled,
         durationMs: Math.round(performance.now() - started)
       });
     });
@@ -151,24 +256,29 @@ function schemaDefaults(schema: {
 }
 
 function validateInput(tool: AgentPortTool, input: Record<string, unknown>): void {
-  const ajv = new Ajv({ allErrors: true, strict: false });
-  const validate = ajv.compile(tool.inputSchema);
+  let validate;
+  try {
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    validate = ajv.compile(tool.inputSchema);
+  } catch {
+    throw new AgentPortError(
+      "INPUT_SCHEMA_INVALID",
+      `Tool ${tool.name} has an invalid input schema`
+    );
+  }
   if (!validate(input)) {
     throw new AgentPortError(
       "INPUT_INVALID",
-      ajv.errorsText(validate.errors, { separator: "\n" }),
-      {
-        details: validate.errors
-      }
+      `Tool input is invalid: ${new Ajv({ allErrors: true, strict: false }).errorsText(validate.errors, { separator: "; " })}`
     );
   }
 }
 
-function validatePathInputs(
+async function validatePathInputs(
   manifestDir: string,
   tool: AgentPortTool,
   input: Record<string, unknown>
-): void {
+): Promise<void> {
   const explicit = new Set(tool.pathInputs ?? []);
   collectSchemaPathFields(tool.inputSchema, "", explicit);
   for (const field of explicit) {
@@ -183,13 +293,14 @@ function validatePathInputs(
           `Path input ${field} must be a string or string array`
         );
       }
-      resolveWithinJail(jailRoot(manifestDir, tool), candidate, `input ${field}`);
+      await resolveWithinJailSecure(jailRoot(manifestDir, tool), candidate, `input ${field}`);
     }
   }
 }
 
 interface SchemaWithProperties {
   properties?: Record<string, unknown>;
+  items?: unknown;
   "x-agentport-path"?: boolean;
 }
 
@@ -198,37 +309,39 @@ function collectSchemaPathFields(schema: unknown, prefix: string, fields: Set<st
     return;
   }
   const schemaObject = schema as SchemaWithProperties;
+  if (prefix && schemaObject["x-agentport-path"] === true) {
+    fields.add(prefix);
+  }
   for (const [key, value] of Object.entries(schemaObject.properties ?? {})) {
     const pathKey = prefix ? `${prefix}.${key}` : key;
-    if (
-      value !== null &&
-      typeof value === "object" &&
-      (value as SchemaWithProperties)["x-agentport-path"] === true
-    ) {
-      fields.add(pathKey);
-    }
     collectSchemaPathFields(value, pathKey, fields);
+  }
+  if (schemaObject.items !== undefined) {
+    collectSchemaPathFields(schemaObject.items, prefix, fields);
   }
 }
 
-function resolveCwd(
+async function resolveCwd(
   manifestDir: string,
   tool: AgentPortTool,
   input: Record<string, unknown>
-): string {
+): Promise<string> {
   const policy = tool.cwdPolicy;
   const jail = policy.jail !== false;
   const root = jailRoot(manifestDir, tool);
   if (policy.mode === "workspace") {
-    const workspace = process.cwd();
-    if (jail && !path.relative(root, workspace).startsWith("..")) {
+    const workspace = path.resolve(process.cwd());
+    if (!jail) {
       return workspace;
     }
-    return jail ? root : workspace;
+    if (!isInsidePath(path.resolve(root), workspace)) {
+      return await resolveWithinJailSecure(root, ".", "cwd");
+    }
+    return await resolveWithinJailSecure(root, path.relative(root, workspace) || ".", "cwd");
   }
   if (policy.mode === "fixed") {
     return jail
-      ? resolveWithinJail(root, policy.path ?? ".", "cwd")
+      ? await resolveWithinJailSecure(root, policy.path ?? ".", "cwd")
       : path.resolve(manifestDir, policy.path ?? ".");
   }
   if (policy.mode === "input") {
@@ -240,9 +353,11 @@ function resolveCwd(
     if (typeof value !== "string") {
       throw new AgentPortError("CWD_POLICY_VALUE", `cwd input ${field} must be a string`);
     }
-    return jail ? resolveWithinJail(root, value, "cwd") : path.resolve(manifestDir, value);
+    return jail
+      ? await resolveWithinJailSecure(root, value, "cwd")
+      : path.resolve(manifestDir, value);
   }
-  return root;
+  return jail ? await resolveWithinJailSecure(root, ".", "cwd") : path.resolve(root);
 }
 
 function jailRoot(manifestDir: string, tool: AgentPortTool): string {
@@ -261,6 +376,12 @@ function buildEnv(allowlist: string[], extraEnv: Record<string, string> = {}): N
   for (const key of allowlist) {
     if (key === "*") {
       throw new AgentPortError("ENV_WILDCARD", "Wildcard env allowlist is not allowed at runtime");
+    }
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      throw new AgentPortError(
+        "ENV_NAME_INVALID",
+        "Environment allowlist contains an invalid name"
+      );
     }
     if (source[key] !== undefined) {
       env[key] = source[key];
@@ -285,10 +406,39 @@ function mergeRedaction(
   };
 }
 
-function appendWithCap(current: string, chunk: Buffer, cap: number): string {
-  const next = current + chunk.toString("utf8");
-  if (Buffer.byteLength(next) <= cap) {
-    return next;
+function publicCwd(manifestDir: string, cwd: string): string {
+  const root = path.resolve(manifestDir);
+  const resolved = path.resolve(cwd);
+  if (!isInsidePath(root, resolved)) {
+    return "[outside-manifest]";
   }
-  return next.slice(0, cap);
+  return path.relative(root, resolved) || ".";
+}
+
+function terminateProcessTree(
+  child: ChildProcessWithoutNullStreams,
+  signal: "SIGTERM" | "SIGKILL"
+): void {
+  const pid = child.pid;
+  if (!pid) {
+    return;
+  }
+  if (process.platform === "win32") {
+    const args = ["/pid", String(pid), "/t"];
+    if (signal === "SIGKILL") {
+      args.push("/f");
+    }
+    const killer = spawn("taskkill.exe", args, {
+      shell: false,
+      windowsHide: true,
+      stdio: "ignore"
+    });
+    killer.unref();
+    return;
+  }
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    child.kill(signal);
+  }
 }

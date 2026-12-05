@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+release/
+*.tgz
 .DS_Store
 *.log
 examples/fixtures/cargo/target/

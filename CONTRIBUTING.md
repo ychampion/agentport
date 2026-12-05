@@ -1,11 +1,11 @@
 # Contributing
 
-AgentPort is being prepared for public open-source launch. Contributions are welcome once the repository is opened, but the project should stay conservative: small changes, tests first for behavior changes, and no new dependencies without a clear reason.
+AgentPort is an early open-source project. Keep changes conservative: small diffs, regression tests for behavior changes, and no new dependencies without a clear reason.
 
 ## Development Setup
 
 ```bash
-npm install
+npm ci
 npm run build
 npm test
 ```
@@ -32,7 +32,7 @@ npm run smoke:mcp
 
 ## Code Guidelines
 
-- Keep command execution argv-array based unless a test proves shell mode is required.
+- Keep shell execution disabled and command execution argv-array based.
 - Add or update safety-failure tests for executor changes.
 - Keep manifests explicit and reviewable.
 - Avoid broad refactors in feature PRs.

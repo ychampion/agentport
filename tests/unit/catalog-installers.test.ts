@@ -35,7 +35,8 @@ describe("agent config installers", () => {
         agentport: {
           type: "stdio",
           command: "agentport",
-          args: ["--manifest", ".agentport.yaml", "serve", "--stdio"]
+          args: ["--manifest", ".agentport.yaml", "serve", "--stdio"],
+          env: { AGENTPORT_PROJECT_DIR: "${CLAUDE_PROJECT_DIR}" }
         }
       }
     });
@@ -56,6 +57,23 @@ describe("agent config installers", () => {
     const content = await fs.readFile(path.join(dir, ".codex", "config.toml"), "utf8");
     expect(content).toContain('[mcp_servers."agentport"]');
     expect(content).toContain('args = ["--manifest", ".agentport.yaml", "serve", "--stdio"]');
+    expect(content).toContain('cwd = "."');
+    expect(content).toContain("required = true");
     expect(content).toContain('enabled_tools = ["node_echo"]');
+    expect(content).not.toContain("default_tools_approval_mode");
+  });
+
+  it("rejects config-injection control characters in installer options", async () => {
+    const dir = await makeTempDir("install-invalid");
+    const loaded = loadedWithTool(dir);
+    await expect(
+      installAgentConfigs(loaded, "codex", {
+        serverName: "bad\nserver",
+        command: "agentport",
+        args: [],
+        manifestRef: ".agentport.yaml",
+        dryRun: true
+      })
+    ).rejects.toThrow(/server name/);
   });
 });

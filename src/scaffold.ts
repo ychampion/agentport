@@ -10,7 +10,7 @@ export async function initProject(targetDir: string, force = false): Promise<str
   const manifest: AgentPortManifest = {
     version: 1,
     name: path.basename(targetDir),
-    description: "AgentPort manifest for safe CLI wrappers.",
+    description: "AgentPort manifest for reviewed, constrained CLI wrappers.",
     defaults: {
       risk: "read",
       cwdPolicy: { mode: "manifest", jail: true },
@@ -23,7 +23,7 @@ export async function initProject(targetDir: string, force = false): Promise<str
         name: "example_echo",
         description: "Echo a message without shell interpolation.",
         command: "node",
-        argv: ["-e", "console.log(process.argv[1])", "{{message}}"],
+        argv: ["-e", "console.log(process.argv[1])", "--", "{{message}}"],
         successExitCodes: [0],
         inputSchema: {
           type: "object",

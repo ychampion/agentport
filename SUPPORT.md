@@ -1,6 +1,6 @@
 # Support
 
-AgentPort is pre-launch v0.1 software. The support goal for the first public release is to make install, MCP setup, and safe wrapper authoring reproducible from issue reports.
+AgentPort is early v0 software. Support focuses on reproducible installation, MCP setup, and constrained wrapper authoring.
 
 ## Start Here
 
@@ -10,7 +10,7 @@ AgentPort is pre-launch v0.1 software. The support goal for the first public rel
 - Safety model: [docs/safety.md](docs/safety.md)
 - MCP server details: [docs/mcp.md](docs/mcp.md)
 
-## Use Discussions For
+## Use Issues With The `question` Label For
 
 - Install or upgrade help.
 - "How do I wrap this CLI?" questions.
@@ -18,7 +18,7 @@ AgentPort is pre-launch v0.1 software. The support goal for the first public rel
 - Safety-policy design questions.
 - Sharing wrapper examples and patterns.
 
-## Use Issues For
+## Use Issues With The `bug`, `compatibility`, or `enhancement` Label For
 
 - Reproducible bugs or regressions.
 - Incorrect generated config, docs, schema, or catalog output.

@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { LoadedManifest } from "./types.js";
+import { MCP_PROTOCOL_VERSION } from "./mcp.js";
+import { agentPortVersion } from "./version.js";
 
 export interface AgentPortCatalog {
   schemaVersion: 1;
@@ -9,7 +11,8 @@ export interface AgentPortCatalog {
   manifestPath: string;
   mcp: {
     serverName: "agentport";
-    protocolVersion: "2025-06-18";
+    protocolVersion: string;
+    serverVersion: string;
     command: string;
     args: string[];
     capabilities: {
@@ -51,7 +54,8 @@ export function buildCatalog(loaded: LoadedManifest): AgentPortCatalog {
     manifestPath: manifestRelative,
     mcp: {
       serverName: "agentport",
-      protocolVersion: "2025-06-18",
+      protocolVersion: MCP_PROTOCOL_VERSION,
+      serverVersion: agentPortVersion,
       command: "agentport",
       args: ["--manifest", manifestRelative, "serve", "--stdio"],
       capabilities: {
@@ -65,13 +69,15 @@ export function buildCatalog(loaded: LoadedManifest): AgentPortCatalog {
       riskLabels: ["read", "write", "network", "destructive"],
       executionControls: [
         "argv-array execution by default",
+        "shell execution disabled",
         "input schema validation",
-        "cwd and path jail checks",
+        "leading-hyphen placeholder guard",
+        "symlink-aware cwd and path jail checks",
         "environment allowlist",
-        "timeout kill",
-        "stdout/stderr output caps",
+        "process-tree timeout and cancellation",
+        "total captured-output byte cap",
         "secret redaction",
-        "explicit destructive-risk opt-in"
+        "explicit destructive-risk opt-in for CLI execution"
       ]
     },
     tools: loaded.manifest.tools

@@ -7,8 +7,15 @@ const root = process.cwd();
 const mcpConfig = JSON.parse(await fs.readFile(path.join(root, ".mcp.json"), "utf8"));
 await smokeConfig("Claude Code .mcp.json", {
   command: mcpConfig.mcpServers.agentport.command,
-  args: mcpConfig.mcpServers.agentport.args,
-  cwd: root
+  args: mcpConfig.mcpServers.agentport.args.map((value) =>
+    value.replaceAll("${CLAUDE_PROJECT_DIR}", root)
+  ),
+  cwd: root,
+  env: {
+    ...mcpConfig.mcpServers.agentport.env,
+    AGENTPORT_PROJECT_DIR: root,
+    CLAUDE_PROJECT_DIR: root
+  }
 });
 
 const codexConfig = parseCodexConfig(
@@ -30,7 +37,7 @@ console.log("Client config smoke passed");
 async function smokeConfig(label, config) {
   const child = spawn(config.command, config.args, {
     cwd: config.cwd,
-    env: process.env
+    env: { ...process.env, ...config.env }
   });
   const responses = [];
   let stderr = "";

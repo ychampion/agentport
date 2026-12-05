@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../helpers.js";
+import { makeTempDir, makeTool } from "../helpers.js";
 
 const root = process.cwd();
 const tsxLoader = path.join(root, "node_modules", "tsx", "dist", "loader.mjs");
@@ -56,7 +56,7 @@ describe("agentport CLI", () => {
     expect(result.code).toBe(0);
     const parsed = JSON.parse(result.stdout) as { ok: boolean; stdout: string };
     expect(parsed.ok).toBe(true);
-    expect(parsed.stdout).toContain("Make any CLI safe");
+    expect(parsed.stdout).toContain("Constrain reviewed CLI access");
   });
 
   it("runs a tool with JSON input from a file", async () => {
@@ -78,7 +78,15 @@ describe("agentport CLI", () => {
   it("prints JSON audit reports", async () => {
     const result = await runCli(["audit", "--json"]);
     expect(result.code).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([]);
+    const issues = JSON.parse(result.stdout) as Array<{ severity: string; code: string }>;
+    expect(issues.every((issue) => issue.severity === "info")).toBe(true);
+    expect(issues.some((issue) => issue.code === "REPOSITORY_COMMAND_CANDIDATE")).toBe(true);
+  });
+
+  it("passes audit --strict when only informational findings exist", async () => {
+    const result = await runCli(["audit", "--strict"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("REPOSITORY_COMMAND_CANDIDATE");
   });
 
   it("prints JSON doctor reports", async () => {
@@ -113,7 +121,8 @@ describe("agentport CLI", () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(".mcp.json");
     expect(result.stdout).toContain('"mcpServers"');
-    expect(result.stdout).toContain('"command": "agentport"');
+    expect(result.stdout).toContain('"command": "node"');
+    expect(result.stdout).toContain("${CLAUDE_PROJECT_DIR}/dist/cli.js");
   });
 
   it("dry-runs Codex MCP config", async () => {
@@ -161,6 +170,17 @@ describe("agentport CLI", () => {
     const result = await runCli(["init"], dir);
     expect(result.code).toBe(0);
     expect(await fs.readFile(path.join(dir, ".agentport.yaml"), "utf8")).toContain("example_echo");
+  });
+
+  it("keeps repeated init idempotent and supports init --force", async () => {
+    const dir = await makeTempDir("cli-init-repeat");
+    expect((await runCli(["init"], dir)).code).toBe(0);
+    const repeated = await runCli(["init"], dir);
+    expect(repeated.code).toBe(0);
+    expect(repeated.stdout).toContain("already exists");
+    const forced = await runCli(["init", "--force"], dir);
+    expect(forced.code).toBe(0);
+    expect(forced.stdout).toContain(".agentport.yaml");
   });
 
   it("adds a tool to an initialized project", async () => {
@@ -219,10 +239,42 @@ describe("agentport CLI", () => {
     expect(result.stderr).toContain("TOOL_NOT_FOUND");
   });
 
+  it("exits zero when a configured non-zero wrapped status is successful", async () => {
+    const dir = await makeTempDir("cli-success-code");
+    const file = path.join(dir, ".agentport.yaml");
+    const tool = makeTool({
+      name: "accepted",
+      argv: ["-e", "process.exit(2)"],
+      successExitCodes: [2]
+    });
+    await fs.writeFile(
+      file,
+      JSON.stringify({ version: 1, name: "success-code", tools: [tool] }),
+      "utf8"
+    );
+    const result = await runCli(["--manifest", file, "run", "accepted", "--json", "{}"], dir);
+    expect(result.code).toBe(0);
+    expect((JSON.parse(result.stdout) as { ok: boolean; exitCode: number }).ok).toBe(true);
+  });
+
+  it("propagates an unaccepted non-zero wrapped status", async () => {
+    const dir = await makeTempDir("cli-failure-code");
+    const file = path.join(dir, ".agentport.yaml");
+    const tool = makeTool({ name: "rejected", argv: ["-e", "process.exit(3)"] });
+    await fs.writeFile(
+      file,
+      JSON.stringify({ version: 1, name: "failure-code", tools: [tool] }),
+      "utf8"
+    );
+    const result = await runCli(["--manifest", file, "run", "rejected", "--json", "{}"], dir);
+    expect(result.code).toBe(3);
+    expect((JSON.parse(result.stdout) as { ok: boolean }).ok).toBe(false);
+  });
+
   it("shows help successfully", async () => {
     const result = await runCli(["--help"]);
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("Make any CLI safe");
+    expect(result.stdout).toContain("constrained wrappers");
   });
 
   it("prints the package version", async () => {

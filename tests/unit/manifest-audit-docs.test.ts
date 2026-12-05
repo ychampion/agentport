@@ -13,6 +13,27 @@ describe("manifest loading and validation", () => {
     expect(loaded.manifest.tools).toHaveLength(16);
   });
 
+  it("resolves relative manifests from the client-provided project directory", async () => {
+    const dir = await makeTempDir("client-project-dir");
+    const file = path.join(dir, ".agentport.yaml");
+    await fs.writeFile(
+      file,
+      JSON.stringify({ version: 1, name: "client-root", tools: [makeTool()] }),
+      "utf8"
+    );
+    const previous = process.env.CLAUDE_PROJECT_DIR;
+    process.env.CLAUDE_PROJECT_DIR = dir;
+    try {
+      await expect(loadManifest(".agentport.yaml")).resolves.toMatchObject({ path: file });
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CLAUDE_PROJECT_DIR;
+      } else {
+        process.env.CLAUDE_PROJECT_DIR = previous;
+      }
+    }
+  });
+
   it("rejects missing required tool fields", () => {
     expect(() =>
       validateManifestObject({
@@ -28,6 +49,32 @@ describe("manifest loading and validation", () => {
     const file = path.join(dir, ".agentport.yaml");
     await fs.writeFile(file, "tools:\n  - name: [", "utf8");
     await expect(loadManifest(file)).rejects.toThrow(/malformed/);
+  });
+
+  it("rejects malformed top-level tools without leaking a raw TypeError", async () => {
+    const dir = await makeTempDir("tools-not-array");
+    const file = path.join(dir, ".agentport.yaml");
+    await fs.writeFile(file, "version: 1\nname: bad\ntools: nope\n", "utf8");
+    await expect(loadManifest(file)).rejects.toThrow(/tools must be an array/);
+  });
+
+  it("rejects YAML aliases and excessively deep manifests", async () => {
+    const dir = await makeTempDir("manifest-alias");
+    const aliasFile = path.join(dir, "alias.yaml");
+    await fs.writeFile(
+      aliasFile,
+      "version: 1\nname: alias\ndefaults: &defaults { timeoutMs: 10 }\ntestDefaults: *defaults\ntools: []\n",
+      "utf8"
+    );
+    await expect(loadManifest(aliasFile)).rejects.toThrow(/aliases/);
+
+    const deepFile = path.join(dir, "deep.yaml");
+    await fs.writeFile(
+      deepFile,
+      `version: 1\nname: deep\ntools: []\nextra: ${"[".repeat(70)}0${"]".repeat(70)}\n`,
+      "utf8"
+    );
+    await expect(loadManifest(deepFile)).rejects.toThrow(/depth or structure/);
   });
 
   it("rejects duplicate tool names", async () => {
@@ -50,6 +97,30 @@ describe("manifest loading and validation", () => {
         tools: [makeTool({ inputSchema: { type: "definitely-not-json-schema" } })]
       })
     ).toThrow();
+  });
+
+  it("rejects shell mode, unsafe redaction regexes, and unknown pathInputs", () => {
+    expect(() =>
+      validateManifestObject({
+        version: 1,
+        name: "shell",
+        tools: [makeTool({ shell: true })]
+      })
+    ).toThrow(/must be equal to constant|shell mode/i);
+    expect(() =>
+      validateManifestObject({
+        version: 1,
+        name: "regex",
+        tools: [makeTool({ secretRedaction: { patterns: ["(a+)+$"] } })]
+      })
+    ).toThrow(/disabled/);
+    expect(() =>
+      validateManifestObject({
+        version: 1,
+        name: "path-field",
+        tools: [makeTool({ pathInputs: ["typo"] })]
+      })
+    ).toThrow(/unknown input field/);
   });
 });
 
@@ -74,9 +145,11 @@ describe("audit reporting", () => {
     ).toBe(true);
   });
 
-  it("warns when shell execution is enabled", () => {
+  it("errors when shell execution is enabled", () => {
     const issues = auditManifest({ version: 1, name: "x", tools: [makeTool({ shell: true })] });
-    expect(issues.some((issue) => issue.code === "SHELL_ENABLED")).toBe(true);
+    expect(
+      issues.some((issue) => issue.code === "SHELL_ENABLED" && issue.severity === "error")
+    ).toBe(true);
   });
 
   it("warns on secret-looking allowed env vars", () => {
@@ -86,6 +159,23 @@ describe("audit reporting", () => {
       tools: [makeTool({ envAllowlist: ["PATH", "SECRET_TOKEN"] })]
     });
     expect(issues.some((issue) => issue.code === "SECRET_ENV_ALLOWED")).toBe(true);
+  });
+
+  it("errors on destructive unjailed tools and untested secret environments", () => {
+    const issues = auditManifest({
+      version: 1,
+      name: "x",
+      tools: [
+        makeTool({ risk: "destructive", cwdPolicy: { mode: "manifest", jail: false } }),
+        makeTool({ envAllowlist: ["PATH", "SECRET_TOKEN"], tests: [] })
+      ]
+    });
+    expect(
+      issues.some((issue) => issue.code === "UNJAILED_DESTRUCTIVE" && issue.severity === "error")
+    ).toBe(true);
+    expect(
+      issues.some((issue) => issue.code === "UNTESTED_SECRET_ENV" && issue.severity === "error")
+    ).toBe(true);
   });
 });
 

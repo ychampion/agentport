@@ -1,7 +1,7 @@
 {
   "name": "@ychampion/agentport",
   "version": "0.1.0",
-  "description": "Make any CLI safe for AI agents — typed, tested MCP wrappers for terminal tools.",
+  "description": "Turn reviewed CLI commands into constrained, tested MCP tools for AI agents.",
   "type": "module",
   "license": "MIT",
   "private": false,
@@ -28,7 +28,7 @@
     "automation",
     "agent-tools",
     "security",
-    "sandbox"
+    "policy"
   ],
   "bin": {
     "agentport": "./dist/cli.js"
@@ -43,13 +43,14 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "clean": "rm -rf dist coverage",
-    "prepack": "npm run build && npm run schema:generate",
+    "clean": "node scripts/clean.mjs",
+    "prepack": "npm run clean && npm run build && npm run schema:generate && npm run package:modes",
     "prepublishOnly": "npm run release:check",
     "build": "tsc -p tsconfig.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "eslint . --max-warnings=0 --ignore-pattern \"scripts/**\"",
+    "scripts:check": "node --check scripts/check-generated.mjs && node --check scripts/clean.mjs && node --check scripts/normalize-package-modes.mjs && node --check scripts/package-release.mjs && node --check scripts/public-beta-ci.mjs && node --check scripts/public-beta-container.mjs && node --check scripts/verify-release-artifacts.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
@@ -62,14 +63,17 @@
     "docs:generate": "node dist/cli.js docs",
     "schema:generate": "node dist/cli.js schema -o schemas/agentport-manifest.schema.json",
     "catalog:generate": "node dist/cli.js catalog -o .agentport/catalog.json",
-    "generated:check": "npm run docs:generate && npm run schema:generate && npm run catalog:generate && git diff --exit-code -- AGENTPORT.md schemas/agentport-manifest.schema.json .agentport/catalog.json",
+    "package:modes": "node scripts/normalize-package-modes.mjs",
+    "generated:check": "node scripts/check-generated.mjs",
     "doctor": "node dist/cli.js doctor",
     "audit": "node dist/cli.js audit",
     "pack:dry-run": "npm pack --dry-run",
+    "release:pack-artifact": "node scripts/package-release.mjs release",
+    "release:verify-artifact": "node scripts/verify-release-artifacts.mjs release",
     "release:check": "npm run ci:local && npm run pack:dry-run && npm run smoke:package",
-    "public-beta:check": "bash scripts/public-beta-ci.sh",
-    "public-beta:container": "bash scripts/public-beta-container.sh",
-    "ci:local": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run smoke:client-config && npm run generated:check && npm run audit && npm run doctor && npm run smoke:public-clean"
+    "public-beta:check": "node scripts/public-beta-ci.mjs",
+    "public-beta:container": "node scripts/public-beta-container.mjs",
+    "ci:local": "npm run format:check && npm run lint && npm run scripts:check && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:examples && npm run smoke:mcp && npm run smoke:client-config && npm run generated:check && npm run audit -- --strict && npm run doctor && npm run smoke:public-clean"
   },
   "dependencies": {
     "ajv": "^8.20.0",
@@ -78,6 +82,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/sdk": "1.29.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.0.0",
     "eslint": "^10.6.0",

@@ -7,27 +7,36 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    name: Verify and publish
+  package:
+    name: Verify and package
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      tarball: ${{ steps.package.outputs.tarball }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Use npm with trusted publishing support
+      - name: Use pinned npm with trusted publishing support
         run: |
-          npm install -g npm@^11.5.1
+          npm install --global npm@11.18.0
           npm --version
 
       - name: Install
@@ -35,54 +44,123 @@ jobs:
 
       - name: Validate tag matches package version
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          version="$(node -p "require('./package.json').version")"
-          if [ "$tag" != "$version" ]; then
-            echo "::error::Release tag v$tag does not match package.json version $version"
-            exit 1
-          fi
-
-      - name: Verify release gate
-        run: npm run release:check
-
-      - name: Pack release artifact
-        run: |
-          mkdir -p release
-          npm pack --json --pack-destination release > release/npm-pack.json
-          node - <<'NODE'
-          const crypto = require("node:crypto");
-          const fs = require("node:fs");
-          const path = require("node:path");
-          const entries = fs.readdirSync("release").filter((file) => file.endsWith(".tgz"));
-          const lines = entries.map((file) => {
-            const data = fs.readFileSync(path.join("release", file));
-            return `${crypto.createHash("sha256").update(data).digest("hex")}  ${file}`;
-          });
-          fs.writeFileSync("release/SHASUMS256.txt", `${lines.join("\n")}\n`);
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const expected = `v${packageJson.version}`;
+          if (process.env.RELEASE_TAG !== expected) {
+            throw new Error(`Release tag ${process.env.RELEASE_TAG} does not match ${expected}`);
+          }
           NODE
 
-      - name: Upload release artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: agentport-package
-          path: release/*
-
-      - name: Configure npm token fallback
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Verify release gate
         run: |
+          npm run ci:local
+          npm audit --omit=dev --audit-level=high
+
+      - name: Pack one release artifact
+        id: package
+        run: |
+          npm run release:pack-artifact
+          tarball="$(node -e "const p=require('./release/npm-pack.json'); process.stdout.write(p[0].filename)")"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke the exact packed artifact
+        env:
+          AGENTPORT_PACKAGE_TARBALL: ${{ github.workspace }}/release/${{ steps.package.outputs.tarball }}
+        run: |
+          npm run smoke:package
+          npm run release:verify-artifact
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: agentport-package-${{ github.sha }}
+          path: |
+            release/${{ steps.package.outputs.tarball }}
+            release/SHASUMS256.txt
+            release/npm-pack.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish protected release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@ychampion/agentport
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Use pinned npm with trusted publishing support
+        run: |
+          npm install --global npm@11.18.0
+          npm --version
+
+      - name: Download verified package artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: agentport-package-${{ github.sha }}
+          path: release
+
+      - name: Verify downloaded artifact
+        run: npm run release:verify-artifact
+
+      - name: Publish exact tarball to npm
+        env:
+          AGENTPORT_TARBALL: release/${{ needs.package.outputs.tarball }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/agentport-npmrc
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          : > "$NPM_CONFIG_USERCONFIG"
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
+            printf '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' >> "$NPM_CONFIG_USERCONFIG"
+          fi
+          package_spec="$(node -e "const p=require('./release/npm-pack.json')[0]; process.stdout.write(p.name+'@'+p.version)")"
+          expected_integrity="$(node -e "process.stdout.write(require('./release/npm-pack.json')[0].integrity)")"
+          if registry_json="$(npm view "$package_spec" dist.integrity --json 2>/dev/null)"; then
+            registry_integrity="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]))' "$registry_json")"
+            if [ "$registry_integrity" != "$expected_integrity" ]; then
+              echo "::error::$package_spec already exists with different integrity"
+              exit 1
+            fi
+            echo "$package_spec is already published with the verified artifact; continuing release recovery."
+          else
+            npm publish "$AGENTPORT_TARBALL" --ignore-scripts --provenance --access public
           fi
 
-      - name: Publish to npm
-        if: startsWith(github.ref, 'refs/tags/')
-        run: npm publish --provenance --access public
-
-      - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Create and publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --generate-notes --verify-tag
+          AGENTPORT_TARBALL: release/${{ needs.package.outputs.tarball }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft')" != "true" ]; then
+              echo "::error::Release $GITHUB_REF_NAME already exists and is not a draft"
+              exit 1
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --generate-notes --verify-tag --title "AgentPort $GITHUB_REF_NAME"
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$AGENTPORT_TARBALL" release/SHASUMS256.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false

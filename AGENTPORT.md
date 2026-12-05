@@ -4,11 +4,13 @@ Working example wrappers for common developer CLIs.
 
 ## Safety Model
 
-- Commands run as argv arrays by default, without shell interpolation.
+- Commands run as argv arrays; shell execution is disabled in v0.1.
 - Inputs are validated against each tool input schema before execution.
-- cwd policies are jailed to the manifest directory unless explicitly changed.
+- Input-derived argv values beginning with `-` are rejected before a fixed `--` delimiter unless the reviewed schema explicitly opts in.
+- Jailed cwd and path inputs reject lexical escapes and existing symlink/junction components.
 - Environment variables are passed only when allowlisted.
-- Output is capped, timeouts kill long-running processes, and configured secrets are redacted.
+- Total captured output is byte-capped, timeouts terminate process trees, and configured secrets are redacted.
+- AgentPort is a policy constraint, not an OS sandbox; wrapped binaries keep the current user's permissions.
 
 ## Tools
 
@@ -21,7 +23,7 @@ Run bun test against the JavaScript fixture test.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
-- Output cap: `262144 bytes`
+- Total output cap: `262144 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -53,7 +55,7 @@ Run cargo test against the Rust fixture crate.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
-- Output cap: `262144 bytes`
+- Total output cap: `262144 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -85,7 +87,7 @@ Find files by pattern while keeping searched paths inside the manifest jail.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -122,7 +124,7 @@ Compare two fixture files with git diff without requiring a repository checkout.
 - Risk: `read`
 - Success exit codes: `0, 1`
 - Timeout: `5000ms`
-- Output cap: `131072 bytes`
+- Total output cap: `131072 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -158,7 +160,7 @@ Show short status for the current repository.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `131072 bytes`
+- Total output cap: `131072 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -184,7 +186,7 @@ Find files by glob pattern without relying on shell expansion.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -223,7 +225,7 @@ Search text with line and column numbers while keeping paths inside the manifest
 - Risk: `read`
 - Success exit codes: `0, 1`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -267,7 +269,7 @@ Query a local JSON fixture with jq.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -306,7 +308,7 @@ List files below a reviewed path while keeping traversal inside the manifest jai
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -337,7 +339,7 @@ Syntax-check a JavaScript file without executing it.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -368,7 +370,7 @@ Run npm test for a reviewed package directory.
 - Risk: `write`
 - Success exit codes: `0`
 - Timeout: `30000ms`
-- Output cap: `262144 bytes`
+- Total output cap: `262144 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -400,7 +402,7 @@ Check formatting for a reviewed path with Prettier.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
-- Output cap: `262144 bytes`
+- Total output cap: `262144 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -432,7 +434,7 @@ Run pytest against a fixture test directory.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `10000ms`
-- Output cap: `131072 bytes`
+- Total output cap: `131072 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -459,12 +461,12 @@ Fixture tests:
 
 Read the first N lines of one reviewed file without exposing arbitrary shell access.
 
-- Command: `head -n {{lines}} {{path}}`
+- Command: `head -n {{lines}} -- {{path}}`
 - Command fallbacks: `tests/fixtures/bin/head`
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -502,7 +504,7 @@ Search fixture text with ripgrep using argv-array execution.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `5000ms`
-- Output cap: `65536 bytes`
+- Total output cap: `65536 bytes`
 - cwd policy: `manifest`
 
 Input schema:
@@ -542,7 +544,7 @@ Type-check a TypeScript project without writing build output.
 - Risk: `read`
 - Success exit codes: `0`
 - Timeout: `30000ms`
-- Output cap: `262144 bytes`
+- Total output cap: `262144 bytes`
 - cwd policy: `manifest`
 
 Input schema:
