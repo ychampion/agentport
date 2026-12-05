@@ -144,10 +144,19 @@ function normalizeRelativeCandidate(candidate: string, label: string): string {
   ) {
     throw new AgentPortError("PATH_ABSOLUTE", `${label} must be relative to the jail root`);
   }
+  // A drive-relative path such as C:secret resolves against that drive's current directory.
+  if (/^[a-zA-Z]:/.test(candidate)) {
+    throw new AgentPortError("PATH_ABSOLUTE", `${label} must be relative to the jail root`);
+  }
 
   // Treat both separator styles as separators on every platform so a manifest has
   // one portable containment policy rather than host-dependent traversal behavior.
   const portable = candidate.replaceAll("\\", path.sep).replaceAll("/", path.sep);
+  // Reject every ".." segment before normalizing: the OS applies ".." after following a
+  // symlink, so link/../x can leave the jail even though it normalizes to x.
+  if (portable.split(path.sep).includes("..")) {
+    throw new AgentPortError("PATH_ESCAPE", `${label} escapes the configured jail`);
+  }
   const normalized = path.normalize(portable);
   if (normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
     throw new AgentPortError("PATH_ESCAPE", `${label} escapes the configured jail`);

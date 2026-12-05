@@ -31,6 +31,9 @@ describe("path jail helpers", () => {
     expect(() => resolveWithinJail("/tmp/root", "C:\\Windows\\system.ini")).toThrow(/relative/);
     expect(() => resolveWithinJail("/tmp/root", "\\\\server\\share\\file")).toThrow(/relative/);
     expect(() => resolveWithinJail("/tmp/root", "..\\secret")).toThrow(/escapes/);
+    expect(() => resolveWithinJail("/tmp/root", "a/../b")).toThrow(/escapes/);
+    expect(() => resolveWithinJail("/tmp/root", "link/../../secret")).toThrow(/escapes/);
+    expect(() => resolveWithinJail("/tmp/root", "C:secret")).toThrow(/relative/);
     expect(() => resolveWithinJail("/tmp/root", "")).toThrow(/empty/);
   });
 
