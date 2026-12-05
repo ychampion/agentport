@@ -2,32 +2,11 @@
 
 AgentPort is early v0 software. Do not use it as the only control around high-impact production systems.
 
-## Reporting
+## Reporting and Supported Versions
 
-Do not open public GitHub issues for vulnerabilities.
+This repository is archived and no longer maintained. There is no vulnerability-reporting channel, no supported version, and no fixes will be released. AgentPort was never published to npm.
 
-Use GitHub private vulnerability reporting:
-
-```text
-https://github.com/ychampion/agentport/security/advisories/new
-```
-
-If that form is unavailable, do not disclose the issue publicly; wait for the repository owner to enable the documented private channel. Enabling private vulnerability reporting is a release-owner gate for v0.1.0.
-
-Please include:
-
-- Affected version or commit.
-- Manifest and command shape involved.
-- Steps to reproduce.
-- Expected and actual safety boundary.
-- Whether secrets, filesystem paths, or external systems were exposed.
-
-## Supported Versions
-
-Security fixes target:
-
-- the latest `0.1.x` npm release;
-- the `main` branch.
+If you fork it, you take on its security: enable a private reporting channel for your fork before you publish it, and review the boundaries below before trusting it with real work.
 
 ## Security Boundaries
 

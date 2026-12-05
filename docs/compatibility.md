@@ -42,12 +42,7 @@ Documentation-only commits after the source commit do not change the npm package
 
 ## Hosted CI Evidence
 
-| Workflow  | URL                                                                                | Observed result                                                                                                                                                  | Status     |
-| --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| CI matrix | [run 29451626741](https://github.com/ychampion/agentport/actions/runs/29451626741) | All five jobs failed in 3–5 seconds with zero steps; GitHub reported failed account payments or a spending limit that must be increased; public-beta was skipped | Unverified |
-| CodeQL    | [run 29451626769](https://github.com/ychampion/agentport/actions/runs/29451626769) | Both analyzers failed in 3–4 seconds with zero steps and the same GitHub account annotation                                                                      | Unverified |
-
-The workflow definitions are not evidence that Ubuntu, macOS, Windows, Node 20, Node 22, or Node 24 pass. Record new successful run URLs before launch.
+The hosted CI matrix and CodeQL workflows were never run for this release candidate. The workflow definitions are not evidence that Ubuntu, macOS, Windows, Node 20, Node 22, or Node 24 pass.
 
 ## Real MCP Client Matrix
 
@@ -112,7 +107,7 @@ npm run public-beta:container
 
 `npm run ci:local` covers format, lint, typecheck, build, unit/integration/example tests, MCP and client-config smoke, generated-file stability, audit, doctor, and the public-clean scan. `release:check` adds package dry-run and a fresh-project tarball install smoke. `public-beta:container` is the clean Node 22 Linux gate when a container engine is available.
 
-The GitHub CI matrix must separately prove Ubuntu Node 20/22/24, macOS Node 22, and Windows Node 22.
+The GitHub CI matrix would separately prove Ubuntu Node 20/22/24, macOS Node 22, and Windows Node 22.
 
 ## Current Client Configuration References
 

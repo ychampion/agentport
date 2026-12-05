@@ -110,4 +110,4 @@ The Node 20 baseline applies to runtime use. The release-publishing job may use 
 
 ## Completion Record
 
-For every final command, save the date, full commit, clean-tree status, OS/architecture, Node/npm, exit status, and a concise sanitized conclusion in `docs/launch/v0.1.0-readiness.md`. Link required CI and safe-dispatch workflow URLs. Record unavailable container, hosted, or client evidence as unverified; do not convert intended coverage into a pass.
+For every final command, save the date, full commit, clean-tree status, OS/architecture, Node/npm, exit status, and a concise sanitized conclusion in a readiness record for the release. Link required CI and safe-dispatch workflow URLs. Record unavailable container, hosted, or client evidence as unverified; do not convert intended coverage into a pass.

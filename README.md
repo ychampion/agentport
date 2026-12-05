@@ -1,5 +1,7 @@
 # AgentPort
 
+> **No longer maintained.** This repository is archived and kept as a showcase. AgentPort v0.1.0 was finished and tested but never published to npm. The code is MIT licensed; you are welcome to fork it.
+
 **Give AI agents reviewed CLI capabilities instead of an unrestricted shell.**
 
 AgentPort is a local TypeScript/Node CLI for developers who want Claude Code, Codex, and other MCP clients to use a small, typed command surface. You review a `.agentport.yaml` manifest; AgentPort turns it into testable local wrappers, MCP tools, generated documentation, a JSON Schema, and a machine-readable catalog.
@@ -10,10 +12,15 @@ Everything runs locally. There is no hosted service.
 
 ## Five-Minute Quickstart
 
-AgentPort supports Node.js 20 or newer. The npm package is scoped because the unscoped package name is separately owned; the installed executable is still `agentport`.
+AgentPort supports Node.js 20 or newer. It is not on npm, so install it from a checkout; the installed executable is `agentport`.
 
 ```bash
-npm install --global @ychampion/agentport@0.1.0
+git clone https://github.com/ychampion/agentport.git
+cd agentport
+npm ci
+npm run build
+npm link
+cd ..
 mkdir agentport-demo
 cd agentport-demo
 agentport init

@@ -26,7 +26,7 @@ npm run release:check
 npm run public-beta:container
 ```
 
-Also run the complete packed-package acceptance suite and inspect `npm pack --json`. Record every command, result, commit, environment, tarball file list, executable mode, and production audit conclusion in `docs/launch/v0.1.0-readiness.md`. A missing container engine must remain an explicit gap; it is not a pass.
+Also run the complete packed-package acceptance suite and inspect `npm pack --json`. Record every command, result, commit, environment, tarball file list, executable mode, and production audit conclusion in a readiness record for the release. A missing container engine must remain an explicit gap; it is not a pass.
 
 ## Safe Release Dispatch
 

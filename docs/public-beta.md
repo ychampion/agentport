@@ -4,7 +4,7 @@ Use this gate before making the repository public, publishing to npm, or creatin
 
 ## Self-Hosted Linux Container
 
-GitHub hosted Actions may be unavailable while billing is blocked. The repeatable self-hosted gate is:
+GitHub Actions are disabled for this archived repository. The repeatable local gate is:
 
 ```bash
 npm run public-beta:container

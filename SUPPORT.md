@@ -1,5 +1,7 @@
 # Support
 
+> This repository is archived and no longer maintained, so issues are closed and no support is offered. The guidance below is kept for anyone running a fork.
+
 AgentPort is early v0 software. Support focuses on reproducible installation, MCP setup, and constrained wrapper authoring.
 
 ## Start Here
