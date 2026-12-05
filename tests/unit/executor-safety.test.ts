@@ -309,6 +309,34 @@ describe("safe executor", () => {
     ).rejects.toThrow(/escapes/);
   });
 
+  it.skipIf(process.platform === "win32")(
+    "checks path inputs from the child's working directory, not only the jail root",
+    async () => {
+      const dir = await makeTempDir("path-cwd-symlink");
+      const outside = await makeTempDir("path-cwd-symlink-outside");
+      await fs.writeFile(path.join(outside, "secret.txt"), "secret");
+      await fs.mkdir(path.join(dir, "sub"));
+      await fs.symlink(outside, path.join(dir, "sub", "link"), "dir");
+      const tool = makeTool({
+        argv: [
+          "-e",
+          "console.log(require('node:fs').readFileSync(process.argv[1], 'utf8'))",
+          "{{path}}"
+        ],
+        cwdPolicy: { mode: "fixed", path: "sub", jail: true },
+        pathInputs: ["path"],
+        inputSchema: {
+          type: "object",
+          properties: { path: { type: "string", "x-agentport-path": true } },
+          required: ["path"]
+        }
+      });
+      await expect(
+        executeTool(loadedWithTool(dir, tool), tool, { input: { path: "link/secret.txt" } })
+      ).rejects.toThrow(/symbolic link/);
+    }
+  );
+
   it("requires explicit allow-risk for destructive tools", async () => {
     const dir = await makeTempDir("destructive-risk");
     const tool = makeTool({ risk: "destructive" });
