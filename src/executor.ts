@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { Ajv } from "ajv";
 import { resolveFirstCommand } from "./command.js";
@@ -54,8 +55,8 @@ export async function executeTool(
     ...process.env,
     ...options.extraEnv
   });
-  await validatePathInputs(loaded.dir, tool, input);
   const cwd = await resolveCwd(loaded.dir, tool, input);
+  await validatePathInputs(loaded.dir, tool, input, cwd);
   const command = await resolveFirstCommand([tool.command, ...(tool.commandCandidates ?? [])], {
     cwd: loaded.dir,
     pathValue: env.PATH ?? ""
@@ -277,8 +278,14 @@ function validateInput(tool: AgentPortTool, input: Record<string, unknown>): voi
 async function validatePathInputs(
   manifestDir: string,
   tool: AgentPortTool,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  cwd: string
 ): Promise<void> {
+  const root = jailRoot(manifestDir, tool);
+  // The child resolves relative paths from its cwd, so when that cwd sits below the jail
+  // root, also check the path the child will actually open, including its symlinks.
+  const canonicalRoot = await fs.realpath(root).catch(() => path.resolve(root));
+  const cwdFromRoot = isInsidePath(canonicalRoot, cwd) ? path.relative(canonicalRoot, cwd) : "";
   const explicit = new Set(tool.pathInputs ?? []);
   collectSchemaPathFields(tool.inputSchema, "", explicit);
   for (const field of explicit) {
@@ -293,7 +300,10 @@ async function validatePathInputs(
           `Path input ${field} must be a string or string array`
         );
       }
-      await resolveWithinJailSecure(jailRoot(manifestDir, tool), candidate, `input ${field}`);
+      await resolveWithinJailSecure(root, candidate, `input ${field}`);
+      if (cwdFromRoot) {
+        await resolveWithinJailSecure(root, path.join(cwdFromRoot, candidate), `input ${field}`);
+      }
     }
   }
 }
@@ -428,7 +438,9 @@ function terminateProcessTree(
     if (signal === "SIGKILL") {
       args.push("/f");
     }
-    const killer = spawn("taskkill.exe", args, {
+    const system32 = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32");
+    const killer = spawn(path.join(system32, "taskkill.exe"), args, {
+      cwd: system32,
       shell: false,
       windowsHide: true,
       stdio: "ignore"
